@@ -1,0 +1,3 @@
+Node Dependencies should go here
+Similar to requirements.txt, this tracks all your frontend dependencies (like React and Vite).
+It also stores the command-line scripts you use, such as npm run dev.

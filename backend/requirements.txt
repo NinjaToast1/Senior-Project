@@ -1,0 +1,4 @@
+Python dependencies should go here
+This is the Python equivalent of a grocery list.
+It lists the exact versions of FastAPI, Uvicorn, and SQLAlchemy you are using.
+Anyone downloading your project can run pip install -r requirements.txt to perfectly replicate your backend environment in seconds.
