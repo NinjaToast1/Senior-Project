@@ -1,4 +1,0 @@
-As your project grows, App.jsx will become too large if you put everything in it.
-This folder is where you put reusable pieces of your interface.
-For example, you will eventually build a MovieCard.jsx file in here,
-which you can then import and display multiple times across your application.
