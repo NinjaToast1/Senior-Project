@@ -72,3 +72,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# =========================
+# Local-only notes
+# =========================
+HANDOFF.md
