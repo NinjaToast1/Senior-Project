@@ -1,0 +1,52 @@
+# Development Guide
+
+## First-time setup
+
+**Backend**
+```
+python -m venv venv
+venv\Scripts\activate      # Windows
+source venv/bin/activate   # macOS/Linux
+pip install -r backend/requirements.txt
+```
+
+**Frontend**
+```
+cd frontend
+npm install
+```
+
+## Starting the dev environment
+
+Run these from the repo root each time you sit down to work — they handle activating the venv / installing missing packages for you:
+
+- Backend: `.\scripts\start-backend.ps1` (Windows) or `./scripts/start-backend.sh` (macOS/Linux) — starts FastAPI on `http://127.0.0.1:8000` with auto-reload.
+- Frontend: `.\scripts\start-frontend.ps1` (Windows) or `./scripts/start-frontend.sh` (macOS/Linux) — starts the Vite dev server.
+
+Run both at once in two separate terminals.
+
+If a `.sh` script won't execute due to permissions, run `chmod +x scripts/*.sh` once.
+
+## Adding a new dependency
+
+Whenever you install a package, update the lockfile/requirements in the same commit so everyone else stays in sync on their next pull.
+
+**Python**
+1. Activate the venv.
+2. `pip install <package>`
+3. `pip freeze > backend/requirements.txt`
+4. Commit the code change and the updated `backend/requirements.txt` together.
+
+**Node**
+1. `cd frontend`
+2. `npm install <package>` — this updates `package.json` and `package-lock.json` automatically.
+3. Commit the code change and both updated files together.
+
+## After pulling changes
+
+If the pull touched dependency files, re-sync before running the app again:
+
+- Backend: `pip install -r backend/requirements.txt`
+- Frontend: `npm install` (from `frontend/`)
+
+The start scripts above will also auto-install missing frontend packages, but won't auto-update the backend venv — run `pip install -r backend/requirements.txt` manually after pulling backend dependency changes.
