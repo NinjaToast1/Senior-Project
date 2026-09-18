@@ -1,7 +1,7 @@
 # Senior-Project
 Senior Project for CS 499 UAH 
 
-# Project Name: WatchBuster (W.I.P title)
+# Project Name: What2Watch
 
 # Authors: 
 Cody N. Gillette
