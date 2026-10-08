@@ -197,3 +197,154 @@
   border-color: #15fd00;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
+
+/* Account creation page */
+
+.account-page {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 72px 20px 40px;
+  position: relative;
+}
+
+.home-link {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.account-card {
+  width: 100%;
+  max-width: 420px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+  background: var(--bg);
+  align-self: flex-start;
+}
+
+.account-card h1 {
+  font-size: 32px;
+  margin: 0 0 24px;
+  text-align: center;
+}
+
+.field {
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.field input,
+.field select {
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.field.has-error input,
+.field.has-error select {
+  border-color: #e5484d;
+}
+
+.field-error {
+  font-size: 13px;
+  color: #e5484d;
+  margin: 0;
+}
+
+.primary-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  border-radius: 8px;
+  border: none;
+  color: #fff;
+  background: var(--accent);
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.primary-button:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.form-message {
+  margin-top: 16px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.form-message.success {
+  color: #16a34a;
+}
+
+.form-message.error {
+  color: #e5484d;
+}
+
+.genre-chip {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.genre-chip:hover {
+  border-color: var(--accent);
+}
+
+/* Distinct colors rather than reusing --accent for "liked" here - with
+   three real states (neutral/like/dislike) on the same control, liked
+   vs. disliked needs to be tellable apart at a glance, not just
+   "selected vs. not." */
+.genre-chip.liked {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+
+.genre-chip.disliked {
+  background: #e5484d;
+  border-color: #e5484d;
+  color: #fff;
+}
