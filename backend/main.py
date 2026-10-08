@@ -1,26 +1,271 @@
-# FastAPI application and endpoints
-#This is the entry point for your backend.
-# When you start your server, this is the script that runs.
-# It houses your FastAPI setup, your CORS configuration, and the API endpoints (like the /test route, or eventually, a /recommendations route).
-from fastapi import FastAPI
+# FastAPI application and endpoints.
+# This is the entry point for the backend - FastAPI setup, CORS
+# configuration, and all API routes.
+import json
+
+import bcrypt
+from dotenv import load_dotenv
+
+# Must run before `import auth` - auth.py reads JWT_SECRET_KEY from
+# os.environ at import time.
+load_dotenv()
+
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import bindparam, text
+from sqlalchemy.orm import Session
+
+from auth import create_access_token, get_current_user
+from database import MediaBase, media_engine, UsersBase, users_engine, get_media_db, get_users_db
+import models  # noqa: F401 - import registers the tables on both bases' metadata
+from models import Genre, User, UserPreferenceGenre
+from schemas import GenreOut, GenrePreferenceIn, GenrePreferenceOut, MediaCard, Token, UserCreate, UserLogin, UserOut
+
+MediaBase.metadata.create_all(bind=media_engine)
+UsersBase.metadata.create_all(bind=users_engine)
 
 app = FastAPI()
 
+# --- CORS -----------------------------------------------------------------
+# Frontend (localhost:5173) and backend (127.0.0.1:8000) are different
+# origins, so the browser blocks cross-origin fetch() responses unless
+# the server explicitly allows it via these headers.
 origins = [
     "http://127.0.0.1:8000",
     "http://localhost:5173"
 ]
-# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,  # Allow requests from any origin
+    allow_origins=origins,  # not "*" - required since allow_credentials=True
     allow_credentials=True,
-    allow_methods=["*"],  # Allow all HTTP methods
-    allow_headers=["*"],  # Allow all headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
+
+
+# --- Genres ----------------------------------------------------------------
+@app.get("/genres", response_model=list[GenreOut])
+def list_genres(db: Session = Depends(get_users_db)):
+    return db.query(Genre).order_by(Genre.name).all()
+
+
+def _validate_genre_ids(db: Session, genre_ids: list[int]) -> None:
+    """Shared by create_user and update_my_genres: no genre listed twice,
+    and every id must be a real one."""
+    if len(genre_ids) != len(set(genre_ids)):
+        raise HTTPException(status_code=400, detail="Each genre can only be listed once")
+
+    if not genre_ids:
+        return
+
+    found_ids = {row.id for row in db.query(Genre.id).filter(Genre.id.in_(genre_ids)).all()}
+    unknown_ids = set(genre_ids) - found_ids
+    if unknown_ids:
+        raise HTTPException(status_code=400, detail=f"Unknown genre id(s): {sorted(unknown_ids)}")
+
+
+def _genre_preferences_for(db: Session, user_id: int) -> list[dict]:
+    links = db.query(UserPreferenceGenre).filter(UserPreferenceGenre.user_id == user_id).all()
+    return [{"genre_id": link.genre_id, "name": link.genre.name, "preference": link.preference} for link in links]
+
+
+# --- Account creation -------------------------------------------------
+@app.post("/users", response_model=UserOut, status_code=201)
+def create_user(payload: UserCreate, db: Session = Depends(get_users_db)):
+    # DB also has a UNIQUE constraint on username - this check just
+    # returns a clean 400 instead of a raw IntegrityError.
+    if db.query(User).filter(User.username == payload.username).first():
+        raise HTTPException(status_code=400, detail="Username already taken")
+
+    genre_ids = [item.genre_id for item in payload.genre_preferences]
+    _validate_genre_ids(db, genre_ids)
+
+    passhash = bcrypt.hashpw(payload.password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+    user = User(
+        username=payload.username,
+        passhash=passhash,
+        age=payload.age,
+        gender=payload.gender,
+        location=payload.location,
+    )
+    db.add(user)
+    db.flush()  # assigns user.id before commit, needed for the FK below
+
+    for item in payload.genre_preferences:
+        db.add(UserPreferenceGenre(user_id=user.id, genre_id=item.genre_id, preference=item.preference))
+
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+# --- Login ---------------------------------------------------------------
+@app.post("/login", response_model=Token)
+def login(payload: UserLogin, db: Session = Depends(get_users_db)):
+    user = db.query(User).filter(User.username == payload.username).first()
+
+    # Same error for "no such username" and "wrong password" - avoids
+    # leaking which usernames exist.
+    invalid_credentials = HTTPException(status_code=401, detail="Incorrect username or password")
+
+    if not user:
+        raise invalid_credentials
+
+    if not bcrypt.checkpw(payload.password.encode("utf-8"), user.passhash.encode("utf-8")):
+        raise invalid_credentials
+
+    token = create_access_token(user.id)
+    return {"access_token": token}
+
+
+# --- Current user ----------------------------------------------------------
+@app.get("/me", response_model=UserOut)
+def read_current_user(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
+# --- Editing genre preferences ---------------------------------------------
+@app.get("/me/genres", response_model=list[GenrePreferenceOut])
+def get_my_genres(current_user: User = Depends(get_current_user), db: Session = Depends(get_users_db)):
+    return _genre_preferences_for(db, current_user.id)
+
+
+@app.put("/me/genres", response_model=list[GenrePreferenceOut])
+def update_my_genres(
+    payload: list[GenrePreferenceIn],
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_users_db),
+):
+    # Replaces the user's entire preference set with whatever was sent -
+    # the frontend always sends its full current state, not a diff.
+    genre_ids = [item.genre_id for item in payload]
+    _validate_genre_ids(db, genre_ids)
+
+    db.query(UserPreferenceGenre).filter(UserPreferenceGenre.user_id == current_user.id).delete()
+    for item in payload:
+        db.add(UserPreferenceGenre(user_id=current_user.id, genre_id=item.genre_id, preference=item.preference))
+    db.commit()
+
+    return _genre_preferences_for(db, current_user.id)
+
+
+# --- Recommendations --------------------------------------------------
+# movies/tv_shows store genres as a JSON array (no join table), so
+# filtering uses SQLite's JSON1 functions: json_each() expands the array
+# into rows, json_extract(value, '$.name') reads each element's name.
+def _select_media(db: Session, table: str, title_column: str, genres: list[str], limit: int):
+    # table/title_column are always one of two literal pairs passed by
+    # get_recommendations below, never request input - safe to
+    # interpolate. genres/limit go through bound parameters.
+    params = {"limit": limit}
+    where_clause = ""
+    if genres:
+        where_clause = f"""
+            WHERE EXISTS (
+                SELECT 1 FROM json_each({table}.genres)
+                WHERE json_extract(value, '$.name') IN :genres
+            )
+        """
+        params["genres"] = genres
+
+    stmt = text(f"""
+        SELECT id, {title_column} AS title, overview, vote_average,
+               poster_path, genres, videos, watch_providers
+        FROM {table}
+        {where_clause}
+        ORDER BY vote_average DESC
+        LIMIT :limit
+    """)
+    if genres:
+        stmt = stmt.bindparams(bindparam("genres", expanding=True))
+    return db.execute(stmt, params).mappings().all()
+
+
+def _first_youtube_trailer(videos_json: str | None) -> str | None:
+    if not videos_json:
+        return None
+    for video in json.loads(videos_json).get("results", []):
+        if video.get("site") == "YouTube" and video.get("type") == "Trailer":
+            return f"https://www.youtube.com/watch?v={video['key']}"
+    return None
+
+
+WATCH_COUNTRY = "US"  # every location in users.db is a US state
+
+
+def _extract_watch_info(watch_providers_json: str | None) -> tuple[list[dict], str | None]:
+    if not watch_providers_json:
+        return [], None
+
+    country_data = json.loads(watch_providers_json).get("results", {}).get(WATCH_COUNTRY)
+    if not country_data:
+        return [], None
+
+    # TMDB gives one attribution link per title/country, not a deep link
+    # per provider - every provider badge points at this same link.
+    watch_link = country_data.get("link")
+
+    # A provider can appear in multiple categories (e.g. both "buy" and
+    # "rent") - dedupe by provider_id, keep TMDB's display_priority order.
+    seen_ids = set()
+    providers = []
+    for category in ("flatrate", "free", "ads", "rent", "buy"):
+        for provider in country_data.get(category, []):
+            if provider["provider_id"] in seen_ids:
+                continue
+            seen_ids.add(provider["provider_id"])
+            providers.append(provider)
+    providers.sort(key=lambda p: p.get("display_priority", 999))
+
+    watch_providers = [
+        {
+            "provider_name": provider["provider_name"],
+            "logo_url": f"https://image.tmdb.org/t/p/w92{provider['logo_path']}",
+        }
+        for provider in providers
+    ]
+    return watch_providers, watch_link
+
+
+def _build_card(row, media_type: str) -> dict:
+    # `row` came from db.execute(...).mappings(), not the ORM, so JSON
+    # columns are still raw text here and need json.loads() by hand.
+    genre_objects = json.loads(row["genres"]) if row["genres"] else []
+    watch_providers, watch_link = _extract_watch_info(row["watch_providers"])
+    return {
+        "id": row["id"],
+        "media_type": media_type,
+        "title": row["title"],
+        "overview": row["overview"],
+        "vote_average": row["vote_average"],
+        "poster_url": f"https://image.tmdb.org/t/p/w500{row['poster_path']}" if row["poster_path"] else None,
+        "trailer_url": _first_youtube_trailer(row["videos"]),
+        "genres": [g["name"] for g in genre_objects if "name" in g],
+        "watch_providers": watch_providers,
+        "watch_link": watch_link,
+    }
+
+
+@app.get("/recommendations", response_model=list[MediaCard])
+def get_recommendations(
+    genres: list[str] = Query(default=[]),  # ?genres=Comedy&genres=Horror -> OR match
+    media_type: str = Query(default="both", pattern="^(movie|tv|both)$"),
+    limit: int = Query(default=20, ge=1, le=50),
+    db: Session = Depends(get_media_db),
+):
+    cards = []
+    if media_type in ("movie", "both"):
+        cards += [_build_card(row, "movie") for row in _select_media(db, "movies", "title", genres, limit)]
+    if media_type in ("tv", "both"):
+        cards += [_build_card(row, "tv") for row in _select_media(db, "tv_shows", "name", genres, limit)]
+
+    # Each table query already returned its own top `limit` rows - when
+    # both are requested, re-sort the combined set and cut back to one list.
+    cards.sort(key=lambda card: card["vote_average"] or 0, reverse=True)
+    return cards[:limit]
