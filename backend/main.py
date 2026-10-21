@@ -53,7 +53,8 @@ async def root():
 def list_genres(db: Session = Depends(get_users_db)):
     return db.query(Genre).order_by(Genre.name).all()
 
-
+### --- Users -----------------------------------------------------------------
+# The following two functions are used to validate genre IDs and retrieve genre preferences for a user. They are shared by the account creation and genre preference update endpoints.
 def _validate_genre_ids(db: Session, genre_ids: list[int]) -> None:
     """Shared by create_user and update_my_genres: no genre listed twice,
     and every id must be a real one."""
@@ -68,7 +69,7 @@ def _validate_genre_ids(db: Session, genre_ids: list[int]) -> None:
     if unknown_ids:
         raise HTTPException(status_code=400, detail=f"Unknown genre id(s): {sorted(unknown_ids)}")
 
-
+# Retrieve genre preferences for a specific user.
 def _genre_preferences_for(db: Session, user_id: int) -> list[dict]:
     links = db.query(UserPreferenceGenre).filter(UserPreferenceGenre.user_id == user_id).all()
     return [{"genre_id": link.genre_id, "name": link.genre.name, "preference": link.preference} for link in links]
@@ -85,8 +86,9 @@ def create_user(payload: UserCreate, db: Session = Depends(get_users_db)):
     genre_ids = [item.genre_id for item in payload.genre_preferences]
     _validate_genre_ids(db, genre_ids)
 
+    # Hash the password using bcrypt before storing it in the database. This ensures that even if the database is compromised, the actual passwords are not exposed.
     passhash = bcrypt.hashpw(payload.password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-
+    
     user = User(
         username=payload.username,
         passhash=passhash,
@@ -186,7 +188,7 @@ def _select_media(db: Session, table: str, title_column: str, genres: list[str],
         stmt = stmt.bindparams(bindparam("genres", expanding=True))
     return db.execute(stmt, params).mappings().all()
 
-
+# Grabs the first YouTube trailer from the videos JSON, if any. Returns a full YouTube URL or None.
 def _first_youtube_trailer(videos_json: str | None) -> str | None:
     if not videos_json:
         return None
@@ -198,7 +200,7 @@ def _first_youtube_trailer(videos_json: str | None) -> str | None:
 
 WATCH_COUNTRY = "US"  # every location in users.db is a US state
 
-
+# Given the watch_providers JSON from TMDB, extract a list of providers and a single link for the country of interest. Returns (list of dicts, link) or ([], None).
 def _extract_watch_info(watch_providers_json: str | None) -> tuple[list[dict], str | None]:
     if not watch_providers_json:
         return [], None
@@ -222,7 +224,7 @@ def _extract_watch_info(watch_providers_json: str | None) -> tuple[list[dict], s
             seen_ids.add(provider["provider_id"])
             providers.append(provider)
     providers.sort(key=lambda p: p.get("display_priority", 999))
-
+    # To edit, look at where the path links to and send to website instead of tmdb
     watch_providers = [
         {
             "provider_name": provider["provider_name"],
