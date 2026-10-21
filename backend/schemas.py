@@ -113,7 +113,7 @@ class UserLogin(BaseModel):
     username: str = Field(min_length=1)
     password: str = Field(min_length=1)
 
-
+# Token is needed for the OAuth2PasswordBearer dependency in main.py, which expects a response with an access_token and token_type. The token_type is always "bearer" for this application.
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"

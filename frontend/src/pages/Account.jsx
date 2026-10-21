@@ -38,6 +38,7 @@ const INITIAL_FORM = {
   genrePreferences: {}, // { genreId: 1 (like) | -1 (dislike) }
 }
 
+// Checks the form field for validity and returns an error message if invalid, or an empty string if valid.
 function validateField(field, value, form) {
   switch (field) {
     case 'username': {
@@ -77,7 +78,7 @@ function validateField(field, value, form) {
       return ''
   }
 }
-
+// Is a form valid? If so, returns an empty object. If not, returns an object with field names as keys and error messages as values.
 function validateAll(form) {
   const errors = {}
   for (const field of Object.keys(form)) {
@@ -86,7 +87,7 @@ function validateAll(form) {
   }
   return errors
 }
-
+// Handle the account creation form, including validation and submission to the backend API.
 function Account() {
   const navigate = useNavigate()
 
@@ -105,7 +106,7 @@ function Account() {
       genrePreferences: validateField('genrePreferences', nextPreferences, nextForm),
     }))
   }
-
+  // Update a form field's value and validate it when the user types (onChange).
   const updateField = (field) => (event) => {
     const value = event.target.value
     const nextForm = { ...form, [field]: value }
@@ -122,12 +123,12 @@ function Account() {
       return nextErrors
     })
   }
-
+  // Mark a field as "touched" and validate it when the user leaves the field (onBlur).
   const handleBlur = (field) => () => {
     setTouched((prev) => ({ ...prev, [field]: true }))
     setErrors((prev) => ({ ...prev, [field]: validateField(field, form[field], form) }))
   }
-
+  // Handle form submissions 
   const handleSubmit = async (event) => {
     event.preventDefault()
 
@@ -148,7 +149,7 @@ function Account() {
 
     setStatus('submitting')
     setMessage('')
-
+    // Send the form data to the backend API.
     try {
       const response = await fetch(`${API_BASE_URL}/users`, {
         method: 'POST',
@@ -165,9 +166,9 @@ function Account() {
           })),
         }),
       })
-
+      // Parse the JSON response from the backend.
       const data = await response.json()
-
+      // If the response is not OK, throw an error with the message from the backend.
       if (!response.ok) {
         // FastAPI validation errors come back as {"detail": [{"msg": ...}]}
         // instead of our own {"detail": "..."} - handle both shapes.
@@ -177,7 +178,7 @@ function Account() {
           : detail || 'Account creation failed'
         throw new Error(errorMessage)
       }
-
+      // If the response is OK, show a success message and reset the form.
       setStatus('success')
       setMessage(`Account created! User id ${data.id} (${data.username})`)
       setForm(INITIAL_FORM)
@@ -188,9 +189,9 @@ function Account() {
       setMessage(error.message)
     }
   }
-
+  // Helper function to get the error message for a field if it has been touched.
   const fieldError = (field) => (touched[field] ? errors[field] : '')
-
+  // Render the account creation form with validation and submission handling.
   return (
     <div className="account-page">
       <button
