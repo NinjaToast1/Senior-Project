@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import { AuthContext } from './AuthContext'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
-
+// The key used to store the JWT token in localStorage. This is used to persist the login state across page reloads.
 const TOKEN_STORAGE_KEY = 'what2watch_token'
 
+// The AuthProvider component wraps the app and provides authentication state and functions to its children via context.
 export function AuthProvider({ children }) {
+  
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_STORAGE_KEY))
   const [user, setUser] = useState(null)
   // Starts 'ready' immediately if there's no saved token to check, and
@@ -37,6 +39,7 @@ export function AuthProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // The login function sends the username and password to the backend, handles the response, and updates the authentication state accordingly.
   const login = async (username, password) => {
     try {
       const response = await fetch(`${API_BASE_URL}/login`, {
@@ -52,20 +55,24 @@ export function AuthProvider({ children }) {
         throw new Error(message || 'Login failed')
       }
 
-      localStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
-      setToken(data.access_token)
-
+      // Load the profile before saving the token, so a failed /me leaves the user fully logged out.
       const meResponse = await fetch(`${API_BASE_URL}/me`, {
         headers: { Authorization: `Bearer ${data.access_token}` },
       })
-      setUser(await meResponse.json())
+      if (!meResponse.ok) throw new Error('Could not load user profile')
+      const userData = await meResponse.json()
+
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
+      setToken(data.access_token)
+      setUser(userData)
 
       return { success: true }
     } catch (error) {
       return { success: false, error: error.message }
     }
   }
-
+  
+// The logout function clears the token and user state, effectively logging the user out of the application.
   const logout = () => {
     localStorage.removeItem(TOKEN_STORAGE_KEY)
     setToken(null)

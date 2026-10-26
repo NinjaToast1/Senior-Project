@@ -5,12 +5,12 @@ import { useAuth } from '../auth/useAuth'
 function Login() {
   const navigate = useNavigate()
   const { login } = useAuth()
-
+  // State variables for the username, password, submission status, and error message.
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState('idle') // idle | submitting | error
   const [message, setMessage] = useState('')
-
+  // Handle the form submission for logging in, including calling the login function and navigating on success.
   const handleSubmit = async (event) => {
     event.preventDefault()
     setStatus('submitting')

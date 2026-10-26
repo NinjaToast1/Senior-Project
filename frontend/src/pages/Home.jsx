@@ -87,9 +87,9 @@ function Home() {
               width: 'min(600px, 90vw)',
               maxHeight: '85vh',
               overflowY: 'auto',
-              backgroundColor: '#ffffff',
+              backgroundColor: '#fcf8e9',
               color: '#000000',
-              border: '3px solid #5a0081',
+              border: '3px solid #000000',
               borderRadius: '12px',
               padding: '24px',
               boxSizing: 'border-box',
@@ -108,7 +108,7 @@ function Home() {
                 height: '32px',
                 borderRadius: '50%',
                 border: 'none',
-                backgroundColor: '#5a0081',
+                backgroundColor: '#040005',
                 color: '#ffffff',
                 fontSize: '18px',
                 lineHeight: 1,
@@ -131,7 +131,7 @@ function Home() {
               />
             )}
 
-            <h2 style={{ margin: '0 0 8px' }}>{selectedMovie.title}</h2>
+            <h2 style={{ margin: '0 0 8px', color: '#000000' }}>{selectedMovie.title}</h2>
 
             {selectedMovie.vote_average != null && (
               <p style={{ margin: '0 0 8px' }}>★ {selectedMovie.vote_average.toFixed(1)}</p>
@@ -286,8 +286,8 @@ function Home() {
                     style={{
                       flex: `0 0 ${CARD_WIDTH}px`,
                       height: '250px',
-                      backgroundColor: '#ffffff',
-                      border: '3px solid #5a0081',
+                      backgroundColor: '#fcf8e9',
+                      border: '3px solid #706f7085',
                       borderRadius: '8px',
                       cursor: 'pointer',
                       padding: '10px',
@@ -318,7 +318,7 @@ function Home() {
                           width: '100%',
                           height: '160px',
                           borderRadius: '6px',
-                          backgroundColor: '#eee',
+                          backgroundColor: '#ffffff',
                         }}
                       />
                     )}
@@ -359,129 +359,7 @@ function Home() {
         </div>
       </section>
 
-      <div className="ticks"></div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg
-            className="icon"
-            role="presentation"
-            aria-hidden="true"
-          >
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img
-                  className="logo"
-                  src={viteLogo}
-                  alt=""
-                />
-                Explore Vite
-              </a>
-            </li>
-
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img
-                  className="button-icon"
-                  src={reactLogo}
-                  alt=""
-                />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <div id="social">
-          <svg
-            className="icon"
-            role="presentation"
-            aria-hidden="true"
-          >
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-
-          <ul>
-            <li>
-              <a
-                href="https://github.com/vitejs/vite"
-                target="_blank"
-              >
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-
-            <li>
-              <a
-                href="https://chat.vite.dev/"
-                target="_blank"
-              >
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-
-            <li>
-              <a
-                href="https://x.com/vite_js"
-                target="_blank"
-              >
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-
-            <li>
-              <a
-                href="https://bsky.app/profile/vite.dev"
-                target="_blank"
-              >
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="spacer"></section>
     </>
   )
 }
