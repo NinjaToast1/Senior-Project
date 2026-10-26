@@ -35,9 +35,11 @@ function Preferences() {
         return response.json()
       })
       .then((data) => {
+        // The API lists every genre, with 0 for "not selected". GenrePicker
+        // treats a missing key as not selected, so leave the 0s out.
         const map = {}
         for (const item of data) {
-          map[item.genre_id] = item.preference
+          if (item.preference !== 0) map[item.genre_id] = item.preference
         }
         setPreferences(map)
         setLoadStatus('loaded')

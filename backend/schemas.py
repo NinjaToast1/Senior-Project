@@ -28,9 +28,9 @@ VALID_STATE_CODES = {
 
 class GenrePreferenceIn(BaseModel):
     genre_id: int
-    # Matches the real data in user_preference_genre: preference is
-    # binary, -1 (dislike) or 1 (like).
-    preference: Literal[-1, 1]
+    # Matches the real data in user_preference_genre: -1 (dislike),
+    # 0 (not selected), or 1 (like).
+    preference: Literal[-1, 0, 1]
 
 
 class GenrePreferenceOut(BaseModel):
@@ -39,7 +39,7 @@ class GenrePreferenceOut(BaseModel):
     # a separate GET /genres lookup on the frontend.
     genre_id: int
     name: str
-    preference: Literal[-1, 1]
+    preference: Literal[-1, 0, 1]
 
 
 class UserCreate(BaseModel):
@@ -49,8 +49,9 @@ class UserCreate(BaseModel):
     age: int = Field(ge=13, le=120)
     gender: str
     location: str
-    # At least one genre preference (like or dislike) is required at sign-up.
-    genre_preferences: list[GenrePreferenceIn] = Field(min_length=1)
+    # At least one genre must be liked or disliked at sign-up - checked in
+    # validate_genre_preferences, since a list of only 0s doesn't count.
+    genre_preferences: list[GenrePreferenceIn]
 
     @field_validator("username")
     @classmethod
@@ -85,6 +86,13 @@ class UserCreate(BaseModel):
     def validate_location(cls, value: str) -> str:
         if value not in VALID_STATE_CODES:
             raise ValueError("Location must be a valid two-letter US state code")
+        return value
+
+    @field_validator("genre_preferences")
+    @classmethod
+    def validate_genre_preferences(cls, value: list[GenrePreferenceIn]) -> list[GenrePreferenceIn]:
+        if not any(item.preference != 0 for item in value):
+            raise ValueError("Pick at least one genre (like or dislike)")
         return value
 
 
