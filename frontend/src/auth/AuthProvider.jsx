@@ -55,13 +55,16 @@ export function AuthProvider({ children }) {
         throw new Error(message || 'Login failed')
       }
 
-      localStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
-      setToken(data.access_token)
-
+      // Load the profile before saving the token, so a failed /me leaves the user fully logged out.
       const meResponse = await fetch(`${API_BASE_URL}/me`, {
         headers: { Authorization: `Bearer ${data.access_token}` },
       })
-      setUser(await meResponse.json())
+      if (!meResponse.ok) throw new Error('Could not load user profile')
+      const userData = await meResponse.json()
+
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.access_token)
+      setToken(data.access_token)
+      setUser(userData)
 
       return { success: true }
     } catch (error) {

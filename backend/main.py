@@ -12,7 +12,7 @@ load_dotenv()
 
 from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import bindparam, text
+from sqlalchemy import and_, bindparam, text
 from sqlalchemy.orm import Session
 
 from auth import create_access_token, get_current_user
@@ -69,10 +69,22 @@ def _validate_genre_ids(db: Session, genre_ids: list[int]) -> None:
     if unknown_ids:
         raise HTTPException(status_code=400, detail=f"Unknown genre id(s): {sorted(unknown_ids)}")
 
-# Retrieve genre preferences for a specific user.
+# Retrieve genre preferences for a specific user - every genre in the genre
+# table, with 0 for any genre the user hasn't liked or disliked.
 def _genre_preferences_for(db: Session, user_id: int) -> list[dict]:
-    links = db.query(UserPreferenceGenre).filter(UserPreferenceGenre.user_id == user_id).all()
-    return [{"genre_id": link.genre_id, "name": link.genre.name, "preference": link.preference} for link in links]
+    # Outer join so genres with no row for this user still come back (with a
+    # None preference). The user_id check has to be in the join condition -
+    # in a .filter() it would drop those genres again.
+    rows = (
+        db.query(Genre.id, Genre.name, UserPreferenceGenre.preference)
+        .outerjoin(
+            UserPreferenceGenre,
+            and_(UserPreferenceGenre.genre_id == Genre.id, UserPreferenceGenre.user_id == user_id),
+        )
+        .order_by(Genre.name)
+        .all()
+    )
+    return [{"genre_id": row.id, "name": row.name, "preference": row.preference or 0} for row in rows]
 
 
 # --- Account creation -------------------------------------------------
@@ -258,7 +270,7 @@ def _build_card(row, media_type: str) -> dict:
 def get_recommendations(
     genres: list[str] = Query(default=[]),  # ?genres=Comedy&genres=Horror -> OR match
     media_type: str = Query(default="both", pattern="^(movie|tv|both)$"),
-    limit: int = Query(default=20, ge=1, le=50),
+    limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_media_db),
 ):
     cards = []

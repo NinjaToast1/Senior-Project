@@ -75,7 +75,7 @@ class Genre(UsersBase):
 
 
 class UserPreferenceGenre(UsersBase):
-    """How much a user prefers a genre. preference is -1 (dislike) or 1 (like)."""
+    """How much a user prefers a genre. preference is -1 (dislike), 0 (not selected), or 1 (like)."""
     __tablename__ = 'user_preference_genre'
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)
     genre_id: Mapped[int] = mapped_column(ForeignKey("genre.id"), primary_key=True)

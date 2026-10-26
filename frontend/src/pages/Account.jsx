@@ -96,7 +96,8 @@ function Account() {
   const [touched, setTouched] = useState({})
   const [status, setStatus] = useState('idle') // idle | submitting | success | error
   const [message, setMessage] = useState('')
-
+  
+  // Handle changes to the genre preferences field.
   const handleGenreChange = (nextPreferences) => {
     const nextForm = { ...form, genrePreferences: nextPreferences }
     setForm(nextForm)

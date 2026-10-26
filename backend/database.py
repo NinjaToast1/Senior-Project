@@ -5,8 +5,8 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-media_engine = create_engine("sqlite:///media.db", echo=True)
-users_engine = create_engine("sqlite:///users.db", echo=True)
+media_engine = create_engine("sqlite:///mediaV2.db", echo=True)
+users_engine = create_engine("sqlite:///UsersV2.db", echo=True)
 
 MediaSessionLocal = sessionmaker(bind=media_engine, autoflush=False, autocommit=False)
 UsersSessionLocal = sessionmaker(bind=users_engine, autoflush=False, autocommit=False)
