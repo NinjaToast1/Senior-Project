@@ -215,21 +215,30 @@ function Home() {
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <span>Hi, {user.username}</span>
-            <button type="button" className="counter" onClick={() => navigate('/preferences')}>
-              Edit Preferences
+            <button type="button" className="counter" onClick={() => navigate('/account')}>
+              Account
             </button>
             <button type="button" className="counter" onClick={logout}>
               Logout
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            className="counter"
-            onClick={() => navigate('/login')}
-          >
-            Login
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              className="counter"
+              onClick={() => navigate('/login')}
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              className="counter"
+              onClick={() => navigate('/signup')}
+            >
+              Sign up
+            </button>
+          </div>
         )}
 
         {/* Card navigation area */}

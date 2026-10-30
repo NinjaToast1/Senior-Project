@@ -19,7 +19,18 @@ from auth import create_access_token, get_current_user
 from database import MediaBase, media_engine, UsersBase, users_engine, get_media_db, get_users_db
 import models  # noqa: F401 - import registers the tables on both bases' metadata
 from models import Genre, User, UserPreferenceGenre
-from schemas import GenreOut, GenrePreferenceIn, GenrePreferenceOut, MediaCard, Token, UserCreate, UserLogin, UserOut
+from schemas import (
+    GenreOut,
+    GenrePreferenceIn,
+    GenrePreferenceOut,
+    MediaCard,
+    PasswordChange,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserOut,
+    UserProfileUpdate,
+)
 
 MediaBase.metadata.create_all(bind=media_engine)
 UsersBase.metadata.create_all(bind=users_engine)
@@ -87,6 +98,12 @@ def _genre_preferences_for(db: Session, user_id: int) -> list[dict]:
     return [{"genre_id": row.id, "name": row.name, "preference": row.preference or 0} for row in rows]
 
 
+# Hash the password using bcrypt before storing it in the database. This ensures that even if the database is compromised, the actual passwords are not exposed.
+# Shared by create_user and change_my_password.
+def _hash_password(password: str) -> str:
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
 # --- Account creation -------------------------------------------------
 @app.post("/users", response_model=UserOut, status_code=201)
 def create_user(payload: UserCreate, db: Session = Depends(get_users_db)):
@@ -98,12 +115,9 @@ def create_user(payload: UserCreate, db: Session = Depends(get_users_db)):
     genre_ids = [item.genre_id for item in payload.genre_preferences]
     _validate_genre_ids(db, genre_ids)
 
-    # Hash the password using bcrypt before storing it in the database. This ensures that even if the database is compromised, the actual passwords are not exposed.
-    passhash = bcrypt.hashpw(payload.password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-    
     user = User(
         username=payload.username,
-        passhash=passhash,
+        passhash=_hash_password(payload.password),
         age=payload.age,
         gender=payload.gender,
         location=payload.location,
@@ -142,6 +156,48 @@ def login(payload: UserLogin, db: Session = Depends(get_users_db)):
 @app.get("/me", response_model=UserOut)
 def read_current_user(current_user: User = Depends(get_current_user)):
     return current_user
+
+
+# --- Editing the profile ---------------------------------------------------
+# get_current_user and these endpoints both depend on get_users_db, and
+# FastAPI reuses one dependency result per request - so current_user is
+# attached to this same `db` session and can be edited and committed here.
+@app.put("/me", response_model=UserOut)
+def update_my_profile(
+    payload: UserProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_users_db),
+):
+    # Same reason as in create_user, but the user's own current username
+    # doesn't count as taken (saving without renaming has to work).
+    taken = db.query(User).filter(User.username == payload.username, User.id != current_user.id).first()
+    if taken:
+        raise HTTPException(status_code=400, detail="Username already taken")
+
+    # Changing the username doesn't invalidate the login token - the token
+    # identifies the user by id, not username (see auth.create_access_token).
+    current_user.username = payload.username
+    current_user.age = payload.age
+    current_user.gender = payload.gender
+    current_user.location = payload.location
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@app.put("/me/password", status_code=204)
+def change_my_password(
+    payload: PasswordChange,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_users_db),
+):
+    # 400 rather than 401 - the user is logged in fine, they just typed the
+    # wrong current password. 401 would read as "your session is invalid."
+    if not bcrypt.checkpw(payload.current_password.encode("utf-8"), current_user.passhash.encode("utf-8")):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+
+    current_user.passhash = _hash_password(payload.new_password)
+    db.commit()
 
 
 # --- Editing genre preferences ---------------------------------------------
@@ -210,7 +266,7 @@ def _first_youtube_trailer(videos_json: str | None) -> str | None:
     return None
 
 
-WATCH_COUNTRY = "US"  # every location in users.db is a US state
+WATCH_COUNTRY = "US"  # every location in UsersV2.db is a US state
 
 # Given the watch_providers JSON from TMDB, extract a list of providers and a single link for the country of interest. Returns (list of dicts, link) or ([], None).
 def _extract_watch_info(watch_providers_json: str | None) -> tuple[list[dict], str | None]:

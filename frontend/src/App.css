@@ -198,7 +198,7 @@
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* Account creation page */
+/* Sign-up, login, and account pages */
 
 .account-page {
   flex: 1;
@@ -237,6 +237,19 @@
   font-size: 32px;
   margin: 0 0 24px;
   text-align: center;
+}
+
+/* Account page - one card split into sections that each save separately,
+   with a divider between them. */
+.account-section + .account-section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+}
+
+.account-section h2 {
+  font-size: 20px;
+  margin: 0 0 16px;
 }
 
 .field {

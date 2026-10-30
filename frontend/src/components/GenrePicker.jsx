@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
 
-// Controlled tag picker used by Account.jsx and Preferences.jsx.
+// Controlled tag picker used by Signup.jsx and Account.jsx.
 // `value` is a { [genreId]: 1 | -1 } map owned by the parent; `onChange`
 // is called with the next map whenever a chip is clicked.
 function GenrePicker({ value, onChange, error }) {
