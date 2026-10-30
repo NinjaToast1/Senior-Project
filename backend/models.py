@@ -1,5 +1,5 @@
-# SQLAlchemy ORM models. Mirrors the real tables already in media.db and
-# users.db (column names, nullability, constraints) rather than a schema
+# SQLAlchemy ORM models. Mirrors the real tables already in mediaV2.db and
+# UsersV2.db (column names, nullability, constraints) rather than a schema
 # designed from scratch.
 from datetime import datetime
 from typing import Optional
@@ -9,7 +9,7 @@ from sqlalchemy.orm import relationship, Mapped, mapped_column
 
 from database import MediaBase, UsersBase
 
-# --- media.db ---------------------------------------------------------
+# --- mediaV2.db -------------------------------------------------------
 # Flat tables with JSON columns (genres/watch_providers/etc) from a
 # one-time TMDB pull. No join tables - genre filtering happens via
 # SQLite's json_each()/json_extract() at query time.
@@ -50,7 +50,7 @@ class Show(MediaBase):
     watch_providers: Mapped[Optional[dict]] = mapped_column(JSON)
 
 
-# --- users.db -----------------------------------------------------------
+# --- UsersV2.db ---------------------------------------------------------
 
 
 class User(UsersBase):
@@ -87,7 +87,7 @@ class UserPreferenceGenre(UsersBase):
 
 class Rating(UsersBase):
     """media_id refers to movies.id or tv_shows.id depending on media_type -
-    those tables live in media.db, so this isn't a real foreign key."""
+    those tables live in mediaV2.db, so this isn't a real foreign key."""
     __tablename__ = 'rating'
     __table_args__ = (
         CheckConstraint("media_type IN ('movie', 'tv')", name="ck_rating_media_type"),
