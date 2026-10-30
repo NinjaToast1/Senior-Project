@@ -361,3 +361,157 @@
   border-color: #e5484d;
   color: #fff;
 }
+
+/* Search bar (components/SearchBar.jsx) */
+
+.search-bar {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* Name | Genre switch - two buttons joined into one pill. */
+.search-mode {
+  display: flex;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.search-mode button {
+  font: inherit;
+  font-size: 14px;
+  padding: 0 12px;
+  border: none;
+  background: var(--bg);
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+.search-mode button.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.search-mode button:focus-visible,
+.search-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Positioning context for the dropdown, so it lines up under the input. */
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.search-input-wrap input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.search-input-wrap input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.search-button {
+  flex-shrink: 0;
+  font: inherit;
+  font-weight: 600;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: none;
+  color: #fff;
+  background: var(--accent);
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.search-button:hover {
+  opacity: 0.9;
+}
+
+/* Autocomplete dropdown - floats over whatever is below the bar. */
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+.search-suggestions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 15px;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+/* Only .active is styled (not :hover) - hovering sets the active index,
+   so mouse and arrow keys always agree on which row is highlighted. */
+.search-suggestions li.active {
+  background: var(--accent-bg);
+}
+
+.suggestion-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-type-tag {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* Search results page (pages/Search.jsx) */
+
+.search-page {
+  position: relative; /* for the absolutely-positioned .home-link */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 72px 20px 40px;
+}
+
+.search-heading {
+  font-size: 28px;
+  margin: 0;
+}
+
+.search-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 200px);
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+}

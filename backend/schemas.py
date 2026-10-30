@@ -172,3 +172,12 @@ class MediaCard(BaseModel):
     genres: list[str] = []
     watch_providers: list[WatchProvider] = []
     watch_link: str | None = None
+
+
+class SearchSuggestion(BaseModel):
+    # One row in the search bar's autocomplete dropdown - just the text,
+    # not a full MediaCard, so suggestions stay light while typing.
+    name: str
+    # "movie" | "tv" for title suggestions; None for genre suggestions,
+    # since a genre isn't one or the other.
+    media_type: Literal["movie", "tv"] | None = None

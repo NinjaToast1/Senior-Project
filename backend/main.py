@@ -25,6 +25,7 @@ from schemas import (
     GenrePreferenceOut,
     MediaCard,
     PasswordChange,
+    SearchSuggestion,
     Token,
     UserCreate,
     UserLogin,
@@ -339,3 +340,114 @@ def get_recommendations(
     # both are requested, re-sort the combined set and cut back to one list.
     cards.sort(key=lambda card: card["vote_average"] or 0, reverse=True)
     return cards[:limit]
+
+
+# --- Search ----------------------------------------------------------------
+# Two ways to search, picked by ?by=: "name" matches the movie/show title,
+# "genre" matches any of its genres' names. Both are case-insensitive
+# "contains" matches (SQLite's LIKE ignores case for ASCII), so a partial
+# or lowercase query like "star" or "sci" still finds things.
+SEARCH_BY_PATTERN = "^(name|genre)$"
+
+
+def _search_media(db: Session, table: str, title_column: str, query: str, by: str, limit: int):
+    # Same as _select_media: table/title_column are always literals from
+    # the endpoints below, never request input. query goes through bound
+    # parameters.
+    # Escape LIKE's own wildcards so typing "%" or "_" matches that literal
+    # character instead of "anything".
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    params = {"query": query, "prefix": f"{escaped}%", "contains": f"%{escaped}%", "limit": limit}
+
+    if by == "name":
+        where_clause = f"{title_column} LIKE :contains ESCAPE '\\'"
+        # Closest matches first: exact title, then titles starting with the
+        # query, then titles that just contain it somewhere.
+        match_rank = f"""
+            CASE
+                WHEN {title_column} = :query COLLATE NOCASE THEN 0
+                WHEN {title_column} LIKE :prefix ESCAPE '\\' THEN 1
+                ELSE 2
+            END
+        """
+    else:
+        # Same json_each() approach as _select_media's genre filter.
+        where_clause = f"""
+            EXISTS (
+                SELECT 1 FROM json_each({table}.genres)
+                WHERE json_extract(value, '$.name') LIKE :contains ESCAPE '\\'
+            )
+        """
+        match_rank = "0"  # every genre match counts the same - rating decides
+
+    stmt = text(f"""
+        SELECT id, {title_column} AS title, overview, vote_average,
+               poster_path, genres, videos, watch_providers,
+               {match_rank} AS match_rank
+        FROM {table}
+        WHERE {where_clause}
+        ORDER BY match_rank, vote_average DESC
+        LIMIT :limit
+    """)
+    return db.execute(stmt, params).mappings().all()
+
+
+def _search_both_tables(db: Session, query: str, by: str, limit: int) -> list[tuple]:
+    """Searches movies and tv_shows, returning (row, media_type) pairs
+    merged into one best-first list."""
+    rows = [(row, "movie") for row in _search_media(db, "movies", "title", query, by, limit)]
+    rows += [(row, "tv") for row in _search_media(db, "tv_shows", "name", query, by, limit)]
+    # Merge by match quality first, then rating - sorting by rating alone
+    # would bury an exact title match under any higher-rated title that
+    # just happens to contain the query.
+    rows.sort(key=lambda pair: (pair[0]["match_rank"], -(pair[0]["vote_average"] or 0)))
+    return rows[:limit]
+
+
+@app.get("/search", response_model=list[MediaCard])
+def search_media(
+    q: str = Query(min_length=1, max_length=100),
+    by: str = Query(default="name", pattern=SEARCH_BY_PATTERN),
+    limit: int = Query(default=50, ge=1, le=100),
+    db: Session = Depends(get_media_db),
+):
+    query = q.strip()
+    if not query:
+        return []
+    return [_build_card(row, media_type) for row, media_type in _search_both_tables(db, query, by, limit)]
+
+
+@app.get("/search/suggestions", response_model=list[SearchSuggestion])
+def search_suggestions(
+    q: str = Query(min_length=1, max_length=100),
+    by: str = Query(default="name", pattern=SEARCH_BY_PATTERN),
+    limit: int = Query(default=8, ge=1, le=20),
+    media_db: Session = Depends(get_media_db),
+    users_db: Session = Depends(get_users_db),
+):
+    query = q.strip()
+    if not query:
+        return []
+
+    if by == "genre":
+        # The genre table only has ~24 rows, so filtering in Python is
+        # simpler than SQL. Its names match the ones inside the movies/
+        # tv_shows genres JSON exactly, so a suggested genre always has media.
+        lowered = query.lower()
+        names = [name for (name,) in users_db.query(Genre.name).all() if lowered in name.lower()]
+        # Genres starting with the query first ("ro" -> Romance before
+        # Horror), then alphabetical.
+        names.sort(key=lambda name: (not name.lower().startswith(lowered), name))
+        return [{"name": name} for name in names[:limit]]
+
+    # The same title can appear more than once (remakes, or a movie and a
+    # show sharing a name). Clicking a suggestion runs a name search for
+    # that text anyway, so repeats of the same title + type add nothing.
+    suggestions = []
+    seen = set()
+    for row, media_type in _search_both_tables(media_db, query, "name", limit):
+        key = (row["title"].lower(), media_type)
+        if key not in seen:
+            seen.add(key)
+            suggestions.append({"name": row["title"], "media_type": media_type})
+    return suggestions
