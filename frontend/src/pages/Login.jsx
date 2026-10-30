@@ -63,7 +63,7 @@ function Login() {
         {message && <p className="form-message error">{message}</p>}
 
         <p style={{ marginTop: '16px', textAlign: 'center' }}>
-          Need an account? <Link to="/account">Sign up</Link>
+          Need an account? <Link to="/signup">Sign up</Link>
         </p>
       </div>
     </div>

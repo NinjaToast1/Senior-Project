@@ -6,7 +6,8 @@ import { AuthProvider } from './auth/AuthProvider'
 import Home from './pages/Home'
 import Account from './pages/Account'
 import Login from './pages/Login'
-import Preferences from './pages/Preferences'
+import Search from './pages/Search'
+import Signup from './pages/Signup'
 import './App.css'
 
 function MainApp() {
@@ -18,7 +19,8 @@ function MainApp() {
           <Route path="/" element={<Home />} />
           <Route path="/account" element={<Account />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/preferences" element={<Preferences />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/search" element={<Search />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

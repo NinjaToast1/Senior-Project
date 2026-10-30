@@ -79,8 +79,11 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  // setUser is shared too, so the account page can swap in the updated
+  // profile after a save without a separate GET /me (e.g. so Home's
+  // "Hi, {username}" shows a new username right away).
   return (
-    <AuthContext.Provider value={{ token, user, status, login, logout }}>
+    <AuthContext.Provider value={{ token, user, status, login, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   )

@@ -2,6 +2,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import MediaCard from '../components/MediaCard'
+import MediaDetails from '../components/MediaDetails'
+import SearchBar from '../components/SearchBar'
 import heroImg from '../assets/hero.png'
 import reactLogo from '../assets/react.svg'
 import viteLogo from '../assets/vite.svg'
@@ -9,7 +12,6 @@ import viteLogo from '../assets/vite.svg'
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
 
 const VISIBLE_CARDS = 4 // cards kept loaded at one time
-const CARD_WIDTH = 200
 const CARD_GAP = 20
 
 function Home() {
@@ -66,119 +68,7 @@ function Home() {
     <>
       {/* Full-screen detail overlay */}
       {selectedMovie && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            backgroundColor: 'rgba(0, 0, 0, 0.7)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 1000,
-          }}
-          onClick={() => setSelectedMovie(null)}
-        >
-          <div
-            style={{
-              position: 'relative',
-              width: 'min(600px, 90vw)',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              backgroundColor: '#fcf8e9',
-              color: '#000000',
-              border: '3px solid #000000',
-              borderRadius: '12px',
-              padding: '24px',
-              boxSizing: 'border-box',
-            }}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setSelectedMovie(null)}
-              aria-label="Close"
-              style={{
-                position: 'absolute',
-                top: '12px',
-                right: '12px',
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                border: 'none',
-                backgroundColor: '#040005',
-                color: '#ffffff',
-                fontSize: '18px',
-                lineHeight: 1,
-                cursor: 'pointer',
-              }}
-            >
-              ✕
-            </button>
-
-            {selectedMovie.poster_url && (
-              <img
-                src={selectedMovie.poster_url}
-                alt={selectedMovie.title}
-                style={{
-                  display: 'block',
-                  margin: '0 auto 16px',
-                  maxHeight: '320px',
-                  borderRadius: '8px',
-                }}
-              />
-            )}
-
-            <h2 style={{ margin: '0 0 8px', color: '#000000' }}>{selectedMovie.title}</h2>
-
-            {selectedMovie.vote_average != null && (
-              <p style={{ margin: '0 0 8px' }}>★ {selectedMovie.vote_average.toFixed(1)}</p>
-            )}
-
-            {selectedMovie.genres.length > 0 && (
-              <p style={{ margin: '0 0 12px', fontStyle: 'italic' }}>
-                {selectedMovie.genres.join(', ')}
-              </p>
-            )}
-
-            <p style={{ margin: '0 0 16px' }}>
-              {selectedMovie.overview || 'No description available.'}
-            </p>
-
-            {/* Every badge links to the same watch_link - TMDB gives one
-                combined page per title, not a deep link per provider. */}
-            {selectedMovie.watch_providers.length > 0 && selectedMovie.watch_link && (
-              <div style={{ marginBottom: '16px' }}>
-                <p style={{ margin: '0 0 8px', fontWeight: 'bold' }}>Watch on:</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {selectedMovie.watch_providers.map((provider) => (
-                    <a
-                      key={provider.provider_name}
-                      href={selectedMovie.watch_link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={provider.provider_name}
-                    >
-                      <img
-                        src={provider.logo_url}
-                        alt={provider.provider_name}
-                        style={{ width: '40px', height: '40px', borderRadius: '8px' }}
-                      />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {selectedMovie.trailer_url && (
-              <a href={selectedMovie.trailer_url} target="_blank" rel="noopener noreferrer">
-                Watch trailer ↗
-              </a>
-            )}
-          </div>
-        </div>
+        <MediaDetails media={selectedMovie} onClose={() => setSelectedMovie(null)} />
       )}
 
       <section id="center">
@@ -215,22 +105,33 @@ function Home() {
         {user ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <span>Hi, {user.username}</span>
-            <button type="button" className="counter" onClick={() => navigate('/preferences')}>
-              Edit Preferences
+            <button type="button" className="counter" onClick={() => navigate('/account')}>
+              Account
             </button>
             <button type="button" className="counter" onClick={logout}>
               Logout
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            className="counter"
-            onClick={() => navigate('/login')}
-          >
-            Login
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              className="counter"
+              onClick={() => navigate('/login')}
+            >
+              Login
+            </button>
+            <button
+              type="button"
+              className="counter"
+              onClick={() => navigate('/signup')}
+            >
+              Sign up
+            </button>
+          </div>
         )}
+
+        <SearchBar />
 
         {/* Card navigation area */}
         <div
@@ -281,62 +182,11 @@ function Home() {
                 }}
               >
                 {movies.slice(startIndex, startIndex + VISIBLE_CARDS).map((movie) => (
-                  <div
+                  <MediaCard
                     key={`${movie.media_type}-${movie.id}`}
-                    style={{
-                      flex: `0 0 ${CARD_WIDTH}px`,
-                      height: '250px',
-                      backgroundColor: '#fcf8e9',
-                      border: '3px solid #706f7085',
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      padding: '10px',
-                      color: '#000000',
-                      textAlign: 'center',
-                      boxSizing: 'border-box',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '6px',
-                    }}
+                    media={movie}
                     onClick={() => openDetails(movie)}
-                    title="Click for details"
-                  >
-                    {movie.poster_url ? (
-                      <img
-                        src={movie.poster_url}
-                        alt={movie.title}
-                        style={{
-                          width: '100%',
-                          height: '160px',
-                          objectFit: 'cover',
-                          borderRadius: '6px',
-                        }}
-                      />
-                    ) : (
-                      <div
-                        style={{
-                          width: '100%',
-                          height: '160px',
-                          borderRadius: '6px',
-                          backgroundColor: '#ffffff',
-                        }}
-                      />
-                    )}
-                    <div
-                      style={{
-                        fontSize: '14px',
-                        fontWeight: 'bold',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {movie.title}
-                    </div>
-                    <div style={{ fontSize: '12px' }}>
-                      {movie.vote_average != null ? `★ ${movie.vote_average.toFixed(1)}` : ''}
-                    </div>
-                  </div>
+                  />
                 ))}
               </div>
             )}
