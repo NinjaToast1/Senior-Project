@@ -34,22 +34,32 @@ export function useValidatedForm(initialForm) {
     })
   }
 
-  // Update a form field's value when the user types (onChange).
-  const updateField = (field) => (event) => setField(field, event.target.value)
-
-  // Mark a field as "touched" and validate it when the user leaves the field (onBlur).
-  const handleBlur = (field) => () => {
+  // Mark a field as "touched" and validate it - when the user leaves it.
+  const touchField = (field) => {
     setTouched((prev) => ({ ...prev, [field]: true }))
     setErrors((prev) => ({ ...prev, [field]: validateField(field, form[field], form) }))
   }
+
+  // Get the error message for a field if it has been touched.
+  const fieldError = (field) => (touched[field] ? errors[field] : '')
+
+  // Everything a <FormField> needs for one field, ready to spread:
+  // <FormField label="Age" {...fieldProps('age')} />
+  const fieldProps = (field) => ({
+    id: field,
+    value: form[field],
+    onChange: (event) => setField(field, event.target.value),
+    onBlur: () => touchField(field),
+    error: fieldError(field),
+  })
 
   // Validate every field and mark them all touched, so every error shows.
   // Returns true if the form is valid.
   const validateAll = () => {
     const allErrors = {}
     for (const field of Object.keys(form)) {
-      const fieldError = validateField(field, form[field], form)
-      if (fieldError) allErrors[field] = fieldError
+      const message = validateField(field, form[field], form)
+      if (message) allErrors[field] = message
     }
     setErrors(allErrors)
     setTouched(Object.fromEntries(Object.keys(form).map((field) => [field, true])))
@@ -64,8 +74,5 @@ export function useValidatedForm(initialForm) {
     setTouched({})
   }
 
-  // Get the error message for a field if it has been touched.
-  const fieldError = (field) => (touched[field] ? errors[field] : '')
-
-  return { form, setField, updateField, handleBlur, validateAll, reset, fieldError }
+  return { form, setField, fieldProps, fieldError, validateAll, reset }
 }
