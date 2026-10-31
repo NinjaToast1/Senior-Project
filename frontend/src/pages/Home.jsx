@@ -11,7 +11,7 @@ import SearchBar from '../components/SearchBar'
 const VISIBLE_CARDS = 4 // cards shown in the carousel at once
 
 function Home() {
-  const { user, logout } = useAuth()
+  const { user, token, logout } = useAuth()
 
   const [startIndex, setStartIndex] = useState(0)
 
@@ -24,9 +24,12 @@ function Home() {
   useEffect(() => {
     const controller = new AbortController()
 
-    apiFetch('/recommendations?limit=20', { signal: controller.signal })
+    // Re-runs on login/logout, since that switches which list to show.
+    const path = token ? '/recommendations/me?limit=20' : '/recommendations?limit=20'
+    apiFetch(path, { token, signal: controller.signal })
       .then((data) => {
         setRecommendations(data)
+        setStartIndex(0)
         setStatus('loaded')
       })
       .catch((error) => {
@@ -36,7 +39,7 @@ function Home() {
       })
 
     return () => controller.abort()
-  }, [])
+  }, [token])
 
   const atStart = startIndex === 0
   const atEnd = startIndex + VISIBLE_CARDS >= recommendations.length
