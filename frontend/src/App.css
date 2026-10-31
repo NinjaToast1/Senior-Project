@@ -1,60 +1,4 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-}
-
-.hero {
-  position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
-}
+/* Home page (pages/Home.jsx) */
 
 #center {
   display: flex;
@@ -70,132 +14,212 @@
   }
 }
 
-#next-steps {
+.auth-actions {
   display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
+  align-items: center;
+  gap: 12px;
 }
 
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
-
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
-}
-
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
-}
-
-.ticks {
-  position: relative;
-  width: 100%;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
-  }
-
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
-  }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
-  }
-}
-
-.blank-card {
-  width: 300px;
-  height: 200px;
-  border: 2px solid #ccc;
-  border-radius: 8px;
-  background-color: #f70505;
+/* Login / Sign up / Account are links and Logout is a button, so this sets
+   everything the two elements would otherwise style differently. */
+.nav-button {
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: normal;
+  letter-spacing: normal;
+  padding: 5px 10px;
+  border-radius: 5px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 2px solid transparent;
+  text-decoration: none;
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  transition: border-color 0.3s;
+  margin-bottom: 24px;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
-.blank-card:hover {
-  border-color: #15fd00;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+.carousel {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 20px;
+  box-sizing: border-box;
+  gap: 10px;
+}
+
+.carousel-arrow {
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.carousel-arrow:disabled {
+  cursor: default;
+}
+
+.carousel-viewport {
+  flex: 1;
+  overflow: hidden;
+}
+
+.carousel-track {
+  display: flex;
+  gap: 20px;
+}
+
+/* Poster card (components/MediaCard.jsx). flex-basis is for the Home
+   carousel's flex row, width for the Search page's grid (whose 200px
+   columns match it) - each layout ignores the other one's property. */
+
+.media-card {
+  flex: 0 0 200px;
+  width: 200px;
+  height: 250px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  font: inherit;
+  text-align: center;
+  color: #000;
+  background-color: #fcf8e9;
+  border: 3px solid #706f7085;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* A border color rather than an outline - the carousel's overflow: hidden
+   would clip an outline drawn outside the card. */
+.media-card:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.media-card-poster,
+.media-card-placeholder {
+  width: 100%;
+  height: 160px;
+  border-radius: 6px;
+}
+
+.media-card-poster {
+  object-fit: cover;
+}
+
+.media-card-placeholder {
+  background-color: #fff;
+}
+
+.media-card-title {
+  font-size: 14px;
+  font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-card-rating {
+  font-size: 12px;
+}
+
+/* Detail overlay (components/MediaDetails.jsx) */
+
+.media-details-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.media-details {
+  position: relative;
+  width: min(600px, 90vw);
+  max-height: 85vh;
+  overflow-y: auto;
+  background-color: #fcf8e9;
+  color: #000;
+  border: 3px solid #000;
+  border-radius: 12px;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.media-details h2 {
+  margin: 0 0 8px;
+  color: #000;
+}
+
+.media-details-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background-color: #040005;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.media-details-poster {
+  display: block;
+  margin: 0 auto 16px;
+  max-height: 320px;
+  border-radius: 8px;
+}
+
+.media-details-rating {
+  margin: 0 0 8px;
+}
+
+.media-details-genres {
+  margin: 0 0 12px;
+  font-style: italic;
+}
+
+.media-details-overview {
+  margin: 0 0 16px;
+}
+
+.watch-providers {
+  margin-bottom: 16px;
+}
+
+.watch-providers-label {
+  margin: 0 0 8px;
+  font-weight: bold;
+}
+
+.watch-providers-logos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.watch-providers-logos img {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
 }
 
 /* Sign-up, login, and account pages */
@@ -214,6 +238,8 @@
   right: 20px;
   padding: 10px 20px;
   font-size: 16px;
+  line-height: normal;
+  text-decoration: none;
   cursor: pointer;
   border-radius: 6px;
   border: 1px solid var(--border);
@@ -329,6 +355,26 @@
 
 .form-message.error {
   color: #e5484d;
+}
+
+/* "Already have an account? Log in" under the login/sign-up forms. */
+.form-footer {
+  margin-top: 16px;
+  text-align: center;
+}
+
+/* Genre picker (components/GenrePicker.jsx) */
+
+.genre-hint {
+  font-size: 13px;
+  margin: 0 0 8px;
+  color: var(--text);
+}
+
+.genre-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .genre-chip {

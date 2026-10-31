@@ -1,16 +1,17 @@
+// Login page - AuthProvider's login() does the work; on success, go home.
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import FormField from '../components/FormField'
 
 function Login() {
   const navigate = useNavigate()
   const { login } = useAuth()
-  // State variables for the username, password, submission status, and error message.
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [status, setStatus] = useState('idle') // idle | submitting | error
   const [message, setMessage] = useState('')
-  // Handle the form submission for logging in, including calling the login function and navigating on success.
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setStatus('submitting')
@@ -27,33 +28,27 @@ function Login() {
 
   return (
     <div className="account-page">
-      <button type="button" className="home-link" onClick={() => navigate('/')}>
+      <Link to="/" className="home-link">
         Home
-      </button>
+      </Link>
 
       <div className="account-card">
         <h1>Log in</h1>
 
         <form onSubmit={handleSubmit} noValidate>
-          <div className="field">
-            <label htmlFor="username">Username</label>
-            <input
-              id="username"
-              type="text"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </div>
+          <FormField
+            id="username"
+            label="Username"
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+          />
+          <FormField
+            id="password"
+            label="Password"
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
 
           <button type="submit" className="primary-button" disabled={status === 'submitting'}>
             {status === 'submitting' ? 'Logging in...' : 'Log in'}
@@ -62,7 +57,7 @@ function Login() {
 
         {message && <p className="form-message error">{message}</p>}
 
-        <p style={{ marginTop: '16px', textAlign: 'center' }}>
+        <p className="form-footer">
           Need an account? <Link to="/signup">Sign up</Link>
         </p>
       </div>

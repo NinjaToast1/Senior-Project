@@ -2,17 +2,15 @@
 // bar sends people here; this page shows every match as a card, and
 // clicking one opens the same detail overlay as Home.
 import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { apiFetch } from '../api'
 import MediaCard from '../components/MediaCard'
 import MediaDetails from '../components/MediaDetails'
 import SearchBar from '../components/SearchBar'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
-
 const RESULT_LIMIT = 50
 
 function Search() {
-  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
   // The search lives in the URL (not state) so refresh, the back button,
@@ -39,11 +37,7 @@ function Search() {
     const key = `${by}:${query}`
     const params = new URLSearchParams({ q: query, by, limit: RESULT_LIMIT })
 
-    fetch(`${API_BASE_URL}/search?${params}`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error('Request failed')
-        return response.json()
-      })
+    apiFetch(`/search?${params}`, { signal: controller.signal })
       .then((data) => setResult({ key, status: 'loaded', cards: data }))
       .catch((error) => {
         if (error.name !== 'AbortError') {
@@ -61,9 +55,9 @@ function Search() {
       )}
 
       <section className="search-page">
-        <button type="button" className="home-link" onClick={() => navigate('/')}>
+        <Link to="/" className="home-link">
           Home
-        </button>
+        </Link>
 
         {/* key remounts the bar whenever the search changes (e.g. the back
             button), so its text and mode always match the URL. */}

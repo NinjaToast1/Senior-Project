@@ -16,6 +16,14 @@ cd frontend
 npm install
 ```
 
+**Config files** (both are gitignored, so each person makes their own)
+- Copy `backend/.env.example` to `backend/.env` and fill in `JWT_SECRET_KEY` (the file shows how to generate one).
+- Copy `frontend/.env.example` to `frontend/.env`. The default backend URL in it works with the start scripts.
+
+**Databases**
+
+`mediaV2.db` and `UsersV2.db` aren't in git (`*.db` is gitignored). Get copies from a teammate and put them in `backend/`. The backend refuses to start without them, rather than quietly creating empty ones.
+
 ## Starting the dev environment
 
 Run these from the repo root each time you sit down to work — they handle activating the venv / installing missing packages for you:
@@ -24,6 +32,8 @@ Run these from the repo root each time you sit down to work — they handle acti
 - Frontend: `.\scripts\start-frontend.ps1` (Windows) or `./scripts/start-frontend.sh` (macOS/Linux) — starts the Vite dev server.
 
 Run both at once in two separate terminals.
+
+To log every SQL statement the backend runs, set `SQL_ECHO=1` in `backend/.env`.
 
 If a `.sh` script won't execute due to permissions, run `chmod +x scripts/*.sh` once.
 
