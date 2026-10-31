@@ -6,8 +6,9 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
+from auth import get_current_user
 from database import get_media_db, get_users_db
-from models import Genre
+from models import Genre, User
 from schemas import MediaCard, MediaType, SearchSuggestion
 from tmdb import build_card
 
@@ -83,6 +84,22 @@ def get_recommendations(
     # Each table query already returned its own top `limit` rows - when
     # both are requested, re-sort the combined set and cut back to one list.
     cards.sort(key=lambda card: card["vote_average"] or 0, reverse=True)
+    return cards[:limit]
+
+
+@router.get("/recommendations/me", response_model=list[MediaCard])
+def get_my_recommendations(
+    limit: int = Query(default=20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_media_db),
+):
+    # /recommendations for the logged in user, genres come from saved preferences, disliked genres are dropped.
+    liked = [link.genre.name for link in current_user.preference_links if link.preference == 1]
+    disliked = [link.genre.name for link in current_user.preference_links if link.preference == -1]
+
+    # Asks for the max (100) so there are still enough cards left after removing the disliked ones.
+    cards = get_recommendations(genres=liked, media_type="both", limit=100, db=db)
+    cards = [card for card in cards if not any(genre in disliked for genre in card["genres"])]
     return cards[:limit]
 
 
