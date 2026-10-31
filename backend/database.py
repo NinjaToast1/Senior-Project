@@ -5,8 +5,19 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-media_engine = create_engine("sqlite:///mediaV2.db", echo=True)
-users_engine = create_engine("sqlite:///UsersV2.db", echo=True)
+from config import MEDIA_DB_PATH, SQL_ECHO, USERS_DB_PATH
+
+# SQLite quietly creates an empty database when the file is missing, and
+# the app would start up and just find nothing - fail loudly instead.
+for db_path in (MEDIA_DB_PATH, USERS_DB_PATH):
+    if not db_path.exists():
+        raise RuntimeError(
+            f"Database file not found: {db_path}. The .db files aren't in git - "
+            "see the first-time setup steps in CONTRIBUTING.md."
+        )
+
+media_engine = create_engine(f"sqlite:///{MEDIA_DB_PATH}", echo=SQL_ECHO)
+users_engine = create_engine(f"sqlite:///{USERS_DB_PATH}", echo=SQL_ECHO)
 
 MediaSessionLocal = sessionmaker(bind=media_engine, autoflush=False, autocommit=False)
 UsersSessionLocal = sessionmaker(bind=users_engine, autoflush=False, autocommit=False)
@@ -15,13 +26,11 @@ UsersSessionLocal = sessionmaker(bind=users_engine, autoflush=False, autocommit=
 class MediaBase(DeclarativeBase):
     pass
 
-# Pass is used here because we don't need to add any additional functionality to the base class. The import come from SQLAlchemy's DeclarativeBase,
-# which provides the necessary functionality for defining ORM models. By creating a subclass of DeclarativeBase, we can define our own models that will be mapped to the mediaV2.db and UsersV2.db databases.
+
 class UsersBase(DeclarativeBase):
     pass
 
-# FastAPI dependencies for database sessions. These functions yield a database session and ensure that it is closed after use, even if an error occurs.
-# This is important for resource management and preventing database connection leaks.
+
 def get_media_db():
     """FastAPI dependency: yields a mediaV2.db session and always closes it."""
     db = MediaSessionLocal()

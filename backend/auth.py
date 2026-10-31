@@ -1,4 +1,4 @@
-# JWT issuing and verification for login.
+# Password hashing, and JWT issuing and verification for login.
 #
 # Token in an Authorization header rather than a cookie-based session:
 # avoids cross-origin cookie requirements (SameSite=None + Secure, i.e.
@@ -6,24 +6,17 @@
 # server-side revocation before a token expires, and if stored in
 # localStorage it's readable by any JS on the page (more XSS-exposed
 # than an httpOnly cookie).
-import os
 from datetime import datetime, timedelta, timezone
 
+import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from config import JWT_SECRET_KEY
 from database import get_users_db
 from models import User
-
-# Loaded from backend/.env via python-dotenv (see main.py).
-SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
-if not SECRET_KEY:
-    raise RuntimeError(
-        "JWT_SECRET_KEY is not set. Copy backend/.env.example to backend/.env "
-        "and fill in a generated secret before starting the server."
-    )
 
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
@@ -31,10 +24,20 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24
 bearer_scheme = HTTPBearer()
 
 
+def hash_password(password: str) -> str:
+    """Bcrypt hash to store in user.passhash, so a leaked database doesn't
+    expose anyone's actual password."""
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def verify_password(password: str, passhash: str) -> bool:
+    return bcrypt.checkpw(password.encode("utf-8"), passhash.encode("utf-8"))
+
+
 def create_access_token(user_id: int) -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     payload = {"sub": str(user_id), "exp": expire}
-    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode(payload, JWT_SECRET_KEY, algorithm=ALGORITHM)
 
 
 def get_current_user(
@@ -50,7 +53,7 @@ def get_current_user(
     )
 
     try:
-        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(credentials.credentials, JWT_SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload["sub"])
     except (jwt.InvalidTokenError, KeyError, ValueError):
         raise unauthorized

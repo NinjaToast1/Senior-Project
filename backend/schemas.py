@@ -28,6 +28,9 @@ VALID_STATE_CODES = {
     "WV", "WI", "WY",
 }
 
+# The two kinds of media - movies and tv_shows in mediaV2.db.
+MediaType = Literal["movie", "tv"]
+
 
 class GenrePreferenceIn(BaseModel):
     genre_id: int
@@ -37,7 +40,7 @@ class GenrePreferenceIn(BaseModel):
 
 
 class GenrePreferenceOut(BaseModel):
-    # Built by hand in main.py rather than from_attributes'd off a
+    # Built by hand in routers/users.py rather than from_attributes'd off a
     # UserPreferenceGenre row, so the genre name can be included without
     # a separate GET /genres lookup on the frontend.
     genre_id: int
@@ -137,8 +140,9 @@ class UserLogin(BaseModel):
 
 
 class PasswordChange(BaseModel):
-    # current_password is only checked against the stored hash in main.py,
-    # not against the password rules - older accounts may predate them.
+    # current_password is only checked against the stored hash (in
+    # routers/users.py), not against the password rules - older accounts
+    # may predate them.
     current_password: str = Field(min_length=1)
     new_password: str
 
@@ -147,8 +151,10 @@ class PasswordChange(BaseModel):
     def validate_new_password(cls, value: str) -> str:
         return _check_password(value)
 
-# Token is needed for the OAuth2PasswordBearer dependency in main.py, which expects a response with an access_token and token_type. The token_type is always "bearer" for this application.
+
 class Token(BaseModel):
+    # POST /login's response. The frontend sends access_token back as an
+    # "Authorization: Bearer ..." header (see auth.py).
     access_token: str
     token_type: str = "bearer"
 
@@ -159,11 +165,11 @@ class WatchProvider(BaseModel):
 
 
 class MediaCard(BaseModel):
-    # One shape for both movies and tv_shows, built by hand in main.py
-    # (_build_card) since the two source tables have different column
+    # One shape for both movies and tv_shows, built by hand in tmdb.py
+    # (build_card) since the two source tables have different column
     # names (title/name, release_date/first_air_date).
     id: int
-    media_type: str  # "movie" | "tv"
+    media_type: MediaType
     title: str
     overview: str | None = None
     vote_average: float | None = None
@@ -178,6 +184,6 @@ class SearchSuggestion(BaseModel):
     # One row in the search bar's autocomplete dropdown - just the text,
     # not a full MediaCard, so suggestions stay light while typing.
     name: str
-    # "movie" | "tv" for title suggestions; None for genre suggestions,
-    # since a genre isn't one or the other.
-    media_type: Literal["movie", "tv"] | None = None
+    # Set for title suggestions; None for genre suggestions, since a genre
+    # isn't one or the other.
+    media_type: MediaType | None = None

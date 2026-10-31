@@ -1,42 +1,32 @@
-// Home page - landing page with the hero section and card carousel.
-import { useState, useRef, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+// Home page - login/account links, the search bar, and a carousel of
+// top-rated recommendations.
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { apiFetch } from '../api'
 import { useAuth } from '../auth/useAuth'
 import MediaCard from '../components/MediaCard'
 import MediaDetails from '../components/MediaDetails'
 import SearchBar from '../components/SearchBar'
-import heroImg from '../assets/hero.png'
-import reactLogo from '../assets/react.svg'
-import viteLogo from '../assets/vite.svg'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
-
-const VISIBLE_CARDS = 4 // cards kept loaded at one time
-const CARD_GAP = 20
+const VISIBLE_CARDS = 4 // cards shown in the carousel at once
 
 function Home() {
-  const navigate = useNavigate()
-  const scrollContainerRef = useRef(null)
   const { user, logout } = useAuth()
 
   const [startIndex, setStartIndex] = useState(0)
 
-  const [movies, setMovies] = useState([])
+  const [recommendations, setRecommendations] = useState([])
   const [status, setStatus] = useState('loading') // loading | loaded | error
 
   // Movie/show shown in the full-screen detail overlay - null = closed.
-  const [selectedMovie, setSelectedMovie] = useState(null)
+  const [selectedMedia, setSelectedMedia] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
 
-    fetch(`${API_BASE_URL}/recommendations?limit=20`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error('Request failed')
-        return response.json()
-      })
+    apiFetch('/recommendations?limit=20', { signal: controller.signal })
       .then((data) => {
-        setMovies(data)
+        setRecommendations(data)
         setStatus('loaded')
       })
       .catch((error) => {
@@ -48,144 +38,68 @@ function Home() {
     return () => controller.abort()
   }, [])
 
-  const scrollLeft = () => {
-    if (startIndex > 0) {
-      setStartIndex(startIndex - 1)
-    }
-  }
-
-  const scrollRight = () => {
-    if (startIndex + VISIBLE_CARDS < movies.length) {
-      setStartIndex(startIndex + 1)
-    }
-  }
-
-  const openDetails = (movie) => {
-    setSelectedMovie(movie)
-  }
+  const atStart = startIndex === 0
+  const atEnd = startIndex + VISIBLE_CARDS >= recommendations.length
 
   return (
     <>
-      {/* Full-screen detail overlay */}
-      {selectedMovie && (
-        <MediaDetails media={selectedMovie} onClose={() => setSelectedMovie(null)} />
+      {selectedMedia && (
+        <MediaDetails media={selectedMedia} onClose={() => setSelectedMedia(null)} />
       )}
 
       <section id="center">
-        <div className="hero">
-          <img
-            src={heroImg}
-            className="base"
-            width="170"
-            height="179"
-            alt=""
-          />
-
-          <img
-            src={reactLogo}
-            className="framework"
-            alt="React logo"
-          />
-
-          <img
-            src={viteLogo}
-            className="vite"
-            alt="Vite logo"
-          />
-        </div>
-
-        <div>
-          <h1>Get started</h1>
-
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+        <h1>What2Watch</h1>
 
         {user ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="auth-actions">
             <span>Hi, {user.username}</span>
-            <button type="button" className="counter" onClick={() => navigate('/account')}>
+            <Link to="/account" className="nav-button">
               Account
-            </button>
-            <button type="button" className="counter" onClick={logout}>
+            </Link>
+            <button type="button" className="nav-button" onClick={logout}>
               Logout
             </button>
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button
-              type="button"
-              className="counter"
-              onClick={() => navigate('/login')}
-            >
+          <div className="auth-actions">
+            <Link to="/login" className="nav-button">
               Login
-            </button>
-            <button
-              type="button"
-              className="counter"
-              onClick={() => navigate('/signup')}
-            >
+            </Link>
+            <Link to="/signup" className="nav-button">
               Sign up
-            </button>
+            </Link>
           </div>
         )}
 
         <SearchBar />
 
-        {/* Card navigation area */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            width: '100%',
-            padding: '20px',
-            boxSizing: 'border-box',
-            gap: '10px',
-          }}
-        >
+        <div className="carousel">
           <button
             type="button"
-            onClick={scrollLeft}
-            disabled={startIndex === 0}
-            style={{
-              width: '50px',
-              height: '50px',
-              flexShrink: 0,
-              fontSize: '24px',
-              cursor: startIndex === 0 ? 'default' : 'pointer',
-            }}
+            className="carousel-arrow"
+            aria-label="Previous"
+            onClick={() => setStartIndex(startIndex - 1)}
+            disabled={atStart}
           >
             ←
           </button>
 
-          <div
-            ref={scrollContainerRef}
-            style={{
-              flex: 1,
-              overflow: 'hidden',
-            }}
-          >
+          <div className="carousel-viewport">
             {status === 'loading' && <p>Loading recommendations...</p>}
             {status === 'error' && (
               <p>Couldn't load recommendations. Is the backend running?</p>
             )}
-            {status === 'loaded' && movies.length === 0 && (
+            {status === 'loaded' && recommendations.length === 0 && (
               <p>No recommendations found.</p>
             )}
 
-            {status === 'loaded' && movies.length > 0 && (
-              <div
-                style={{
-                  display: 'flex',
-                  gap: `${CARD_GAP}px`,
-                }}
-              >
-                {movies.slice(startIndex, startIndex + VISIBLE_CARDS).map((movie) => (
+            {status === 'loaded' && recommendations.length > 0 && (
+              <div className="carousel-track">
+                {recommendations.slice(startIndex, startIndex + VISIBLE_CARDS).map((media) => (
                   <MediaCard
-                    key={`${movie.media_type}-${movie.id}`}
-                    media={movie}
-                    onClick={() => openDetails(movie)}
+                    key={`${media.media_type}-${media.id}`}
+                    media={media}
+                    onClick={() => setSelectedMedia(media)}
                   />
                 ))}
               </div>
@@ -194,22 +108,15 @@ function Home() {
 
           <button
             type="button"
-            onClick={scrollRight}
-            disabled={startIndex + VISIBLE_CARDS >= movies.length}
-            style={{
-              width: '50px',
-              height: '50px',
-              flexShrink: 0,
-              fontSize: '24px',
-              cursor: startIndex + VISIBLE_CARDS >= movies.length ? 'default' : 'pointer',
-            }}
+            className="carousel-arrow"
+            aria-label="Next"
+            onClick={() => setStartIndex(startIndex + 1)}
+            disabled={atEnd}
           >
             →
           </button>
         </div>
       </section>
-
-
     </>
   )
 }

@@ -4,14 +4,13 @@
 // Used on Home and at the top of the Search page.
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
+import { apiFetch } from '../api'
 
 // Wait for a short pause in typing before fetching suggestions, rather
 // than sending a request on every keystroke.
 const SUGGESTION_DELAY_MS = 250
 
-// Values must match SEARCH_BY_PATTERN in backend/main.py.
+// Values must match SearchBy in backend/routers/media.py.
 const SEARCH_MODES = [
   ['name', 'Name'],
   ['genre', 'Genre'],
@@ -38,11 +37,7 @@ function SearchBar({ initialQuery = '', initialBy = 'name' }) {
     const controller = new AbortController()
     const timer = setTimeout(() => {
       const params = new URLSearchParams({ q: trimmed, by })
-      fetch(`${API_BASE_URL}/search/suggestions?${params}`, { signal: controller.signal })
-        .then((response) => {
-          if (!response.ok) throw new Error('Request failed')
-          return response.json()
-        })
+      apiFetch(`/search/suggestions?${params}`, { signal: controller.signal })
         .then((data) => {
           setSuggestions(data)
           setActiveIndex(-1)

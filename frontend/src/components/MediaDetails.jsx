@@ -1,94 +1,48 @@
+import { useEffect } from 'react'
+
 // Full-screen detail overlay for one movie or show - used by Home and the
-// Search page. Clicking the dark backdrop or the ✕ calls onClose.
+// Search page. Clicking the dark backdrop or the ✕, or pressing Escape,
+// calls onClose.
 function MediaDetails({ media, onClose }) {
+  useEffect(() => {
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [onClose])
+
   return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        backgroundColor: 'rgba(0, 0, 0, 0.7)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          position: 'relative',
-          width: 'min(600px, 90vw)',
-          maxHeight: '85vh',
-          overflowY: 'auto',
-          backgroundColor: '#fcf8e9',
-          color: '#000000',
-          border: '3px solid #000000',
-          borderRadius: '12px',
-          padding: '24px',
-          boxSizing: 'border-box',
-        }}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          style={{
-            position: 'absolute',
-            top: '12px',
-            right: '12px',
-            width: '32px',
-            height: '32px',
-            borderRadius: '50%',
-            border: 'none',
-            backgroundColor: '#040005',
-            color: '#ffffff',
-            fontSize: '18px',
-            lineHeight: 1,
-            cursor: 'pointer',
-          }}
-        >
+    <div className="media-details-backdrop" onClick={onClose}>
+      <div className="media-details" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="media-details-close" onClick={onClose} aria-label="Close">
           ✕
         </button>
 
         {media.poster_url && (
-          <img
-            src={media.poster_url}
-            alt={media.title}
-            style={{
-              display: 'block',
-              margin: '0 auto 16px',
-              maxHeight: '320px',
-              borderRadius: '8px',
-            }}
-          />
+          <img className="media-details-poster" src={media.poster_url} alt={media.title} />
         )}
 
-        <h2 style={{ margin: '0 0 8px', color: '#000000' }}>{media.title}</h2>
+        <h2>{media.title}</h2>
 
         {media.vote_average != null && (
-          <p style={{ margin: '0 0 8px' }}>★ {media.vote_average.toFixed(1)}</p>
+          <p className="media-details-rating">★ {media.vote_average.toFixed(1)}</p>
         )}
 
         {media.genres.length > 0 && (
-          <p style={{ margin: '0 0 12px', fontStyle: 'italic' }}>
-            {media.genres.join(', ')}
-          </p>
+          <p className="media-details-genres">{media.genres.join(', ')}</p>
         )}
 
-        <p style={{ margin: '0 0 16px' }}>
+        <p className="media-details-overview">
           {media.overview || 'No description available.'}
         </p>
 
         {/* Every badge links to the same watch_link - TMDB gives one
             combined page per title, not a deep link per provider. */}
         {media.watch_providers.length > 0 && media.watch_link && (
-          <div style={{ marginBottom: '16px' }}>
-            <p style={{ margin: '0 0 8px', fontWeight: 'bold' }}>Watch on:</p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <div className="watch-providers">
+            <p className="watch-providers-label">Watch on:</p>
+            <div className="watch-providers-logos">
               {media.watch_providers.map((provider) => (
                 <a
                   key={provider.provider_name}
@@ -97,11 +51,7 @@ function MediaDetails({ media, onClose }) {
                   rel="noopener noreferrer"
                   title={provider.provider_name}
                 >
-                  <img
-                    src={provider.logo_url}
-                    alt={provider.provider_name}
-                    style={{ width: '40px', height: '40px', borderRadius: '8px' }}
-                  />
+                  <img src={provider.logo_url} alt={provider.provider_name} />
                 </a>
               ))}
             </div>
