@@ -1,16 +1,14 @@
+
 // Search bar with a Name | Genre switch and an autocomplete dropdown.
-// Typing only shows suggestions - pressing Enter, the Search button, or
-// clicking a suggestion goes to the /search page, which shows the results.
+// Typing only shows suggestions - pressing Enter or clicking a
+// suggestion goes to the /search page, which shows the results.
 // Used on Home and at the top of the Search page.
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../api'
 
-// Wait for a short pause in typing before fetching suggestions, rather
-// than sending a request on every keystroke.
 const SUGGESTION_DELAY_MS = 250
 
-// Values must match SearchBy in backend/routers/media.py.
 const SEARCH_MODES = [
   ['name', 'Name'],
   ['genre', 'Genre'],
@@ -22,14 +20,11 @@ function SearchBar({ initialQuery = '', initialBy = 'name' }) {
   const listId = useId()
 
   const [query, setQuery] = useState(initialQuery)
-  const [by, setBy] = useState(initialBy) // 'name' | 'genre'
-  const [suggestions, setSuggestions] = useState([]) // [{ name, media_type }]
+  const [by, setBy] = useState(initialBy)
+  const [suggestions, setSuggestions] = useState([])
   const [isOpen, setIsOpen] = useState(false)
-  const [activeIndex, setActiveIndex] = useState(-1) // highlighted suggestion, -1 = none
+  const [activeIndex, setActiveIndex] = useState(-1)
 
-  // Fetch suggestions whenever the text or mode changes. The cleanup
-  // cancels the pending timer/request when the user keeps typing, so only
-  // the latest text's suggestions ever land.
   useEffect(() => {
     const trimmed = query.trim()
     if (!trimmed) return
@@ -61,6 +56,7 @@ function SearchBar({ initialQuery = '', initialBy = 'name' }) {
     const value = event.target.value
     setQuery(value)
     setIsOpen(true)
+
     if (!value.trim()) {
       setSuggestions([])
       setActiveIndex(-1)
@@ -69,15 +65,11 @@ function SearchBar({ initialQuery = '', initialBy = 'name' }) {
 
   const changeMode = (nextBy) => {
     setBy(nextBy)
-    // The old suggestions were for the other mode - clear them until the
-    // new mode's ones load, and put the cursor back in the box.
     setSuggestions([])
     setActiveIndex(-1)
     inputRef.current?.focus()
   }
 
-  // Go to the search page for `text`. Shared by Enter, the Search button,
-  // and clicking a suggestion.
   const goToSearch = (text) => {
     const trimmed = text.trim()
     if (!trimmed) return
@@ -92,8 +84,6 @@ function SearchBar({ initialQuery = '', initialBy = 'name' }) {
     goToSearch(query)
   }
 
-  // Arrow keys move the highlight through the dropdown, Enter on a
-  // highlighted suggestion searches for it, Escape closes the dropdown.
   const handleKeyDown = (event) => {
     if (!showDropdown) return
 
@@ -104,7 +94,6 @@ function SearchBar({ initialQuery = '', initialBy = 'name' }) {
       event.preventDefault()
       setActiveIndex((index) => (index <= 0 ? suggestions.length - 1 : index - 1))
     } else if (event.key === 'Enter' && activeIndex >= 0) {
-      // Stops the form's own submit, which would search the typed text instead.
       event.preventDefault()
       goToSearch(suggestions[activeIndex].name)
     } else if (event.key === 'Escape') {
@@ -158,9 +147,6 @@ function SearchBar({ initialQuery = '', initialBy = 'name' }) {
                 aria-selected={index === activeIndex}
                 className={index === activeIndex ? 'active' : ''}
                 onMouseEnter={() => setActiveIndex(index)}
-                // onMouseDown rather than onClick: a click only fires after
-                // the input's blur has already closed (and removed) the
-                // dropdown. preventDefault keeps the input from blurring.
                 onMouseDown={(event) => {
                   event.preventDefault()
                   goToSearch(suggestion.name)
@@ -168,17 +154,15 @@ function SearchBar({ initialQuery = '', initialBy = 'name' }) {
               >
                 <span className="suggestion-name">{suggestion.name}</span>
                 {suggestion.media_type && (
-                  <span className="media-type-tag">{suggestion.media_type === 'movie' ? 'Movie' : 'TV'}</span>
+                  <span className="media-type-tag">
+                    {suggestion.media_type === 'movie' ? 'Movie' : 'TV'}
+                  </span>
                 )}
               </li>
             ))}
           </ul>
         )}
       </div>
-
-      <button type="submit" className="search-button">
-        Search
-      </button>
     </form>
   )
 }

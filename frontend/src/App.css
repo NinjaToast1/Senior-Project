@@ -1,4 +1,90 @@
+
 /* Home page (pages/Home.jsx) */
+
+/* Homepage header */
+.home-header {
+  width: 100%;
+  min-height: 90px;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: center;
+  padding: 12px 30px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--border);
+  gap: 20px;
+}
+
+/* Left side - Login / Account */
+.header-left {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.header-left .auth-actions {
+  flex-wrap: wrap;
+}
+
+.header-left .nav-button {
+  margin-bottom: 0;
+}
+
+/* Center - What2Watch */
+.header-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.header-center h1 {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 40px;
+}
+
+/* Right side - Search */
+.header-right {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+}
+
+.header-right .search-bar {
+  margin: 0;
+  max-width: 640px;
+}
+
+/* Main homepage content */
+#center {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Smaller screens */
+@media (max-width: 768px) {
+  .home-header {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .header-center {
+    grid-row: 1;
+  }
+
+  .header-left {
+    justify-content: center;
+  }
+
+  .header-right {
+    justify-content: center;
+  }
+
+  .header-right .search-bar {
+    width: 100%;
+  }
+}
 
 #center {
   display: flex;
@@ -40,6 +126,7 @@
   &:hover {
     border-color: var(--accent-border);
   }
+
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -60,6 +147,8 @@
   height: 50px;
   flex-shrink: 0;
   font-size: 24px;
+  background-color: #0a1020;
+  border-color: #000101;
   cursor: pointer;
 }
 
@@ -92,8 +181,8 @@
   padding: 10px;
   font: inherit;
   text-align: center;
-  color: #000;
-  background-color: #fcf8e9;
+  color: #ffffff;
+  background-color: #0a1020;
   border: 3px solid #706f7085;
   border-radius: 8px;
   cursor: pointer;
@@ -153,9 +242,9 @@
   width: min(600px, 90vw);
   max-height: 85vh;
   overflow-y: auto;
-  background-color: #fcf8e9;
-  color: #000;
-  border: 3px solid #000;
+  background-color: #0a1020;
+  color: #ffffff;
+  border: 3px solid #121d3a;
   border-radius: 12px;
   padding: 24px;
   box-sizing: border-box;
@@ -245,6 +334,90 @@
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text-h);
+}
+
+/* Account dropdown */
+.account-menu {
+  position: relative;
+}
+
+.account-menu summary {
+  list-style: none;
+}
+
+.account-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.account-circle {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  gap: 2px;
+}
+
+.account-icon-head {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.account-icon-body {
+  width: 19px;
+  height: 10px;
+  border-radius: 12px 12px 5px 5px;
+  background: var(--text);
+}
+
+.account-circle:hover {
+  border-color: var(--text);
+}
+
+.account-dropdown {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  z-index: 100;
+}
+
+.account-dropdown a,
+.account-dropdown button {
+  padding: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.account-dropdown a:hover,
+.account-dropdown button:hover {
+  background: var(--border);
+}
+
+.account-greeting {
+  padding: 10px;
+  font-size: 14px;
+  opacity: 0.7;
 }
 
 .account-card {
@@ -422,7 +595,7 @@
 .search-mode {
   display: flex;
   flex-shrink: 0;
-  border: 1px solid var(--border);
+  border: 1px solid #101B35;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -432,20 +605,14 @@
   font-size: 14px;
   padding: 0 12px;
   border: none;
-  background: var(--bg);
-  color: var(--text-h);
+  background: #101B35;
+  color: #FFFFFF;
   cursor: pointer;
 }
 
 .search-mode button.active {
-  background: var(--accent);
-  color: #fff;
-}
-
-.search-mode button:focus-visible,
-.search-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  background: #101B35;
+  color: #E6C875;
 }
 
 /* Positioning context for the dropdown, so it lines up under the input. */
@@ -461,32 +628,15 @@
   font: inherit;
   padding: 10px 12px;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid #101B35;
   background: var(--bg);
   color: var(--text-h);
 }
 
 .search-input-wrap input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #E6C875;
   outline-offset: 1px;
-  border-color: var(--accent);
-}
-
-.search-button {
-  flex-shrink: 0;
-  font: inherit;
-  font-weight: 600;
-  padding: 0 16px;
-  border-radius: 8px;
-  border: none;
-  color: #fff;
-  background: var(--accent);
-  cursor: pointer;
-  transition: opacity 0.2s;
-}
-
-.search-button:hover {
-  opacity: 0.9;
+  border-color: #101B35;
 }
 
 /* Autocomplete dropdown - floats over whatever is below the bar. */
@@ -500,7 +650,7 @@
   padding: 4px 0;
   list-style: none;
   text-align: left;
-  border: 1px solid var(--border);
+  border: 1px solid #101B35;
   border-radius: 8px;
   background: var(--bg);
   box-shadow: var(--shadow);
@@ -560,4 +710,77 @@
   justify-content: center;
   gap: 20px;
   width: 100%;
+}
+
+/* Homepage midnight blue background */
+.home-page {
+  min-height: 100vh;
+  width: 100%;
+  background-color: #101B35;
+  color: #FFFFFF;
+}
+
+/* Header background */
+.home-header {
+  background-color: #0a1020;
+}
+
+/* Account dropdown background */
+.account-dropdown {
+  background-color: #101B35;
+  border: 1px solid var(--border);
+}
+
+/* Account dropdown text */
+.account-dropdown a,
+.account-dropdown button,
+.account-greeting {
+  color: #FFFFFF;
+}
+
+/* General Recommended heading */
+.recommendations-heading {
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 600;
+  text-align: left;
+  width: 100%;
+  max-width: 1200px;
+  margin: 35px auto 5px;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+/* Genre recommendation rows */
+.genre-section {
+  width: 100%;
+  max-width: 1400px;
+  margin: 35px auto;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+.genre-placeholder {
+  width: 100%;
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #0a1020;
+  border: 1px dashed #706f7085;
+  border-radius: 10px;
+  box-sizing: border-box;
+  color: #E6C875;
+  text-align: center;
+  padding: 20px;
+}
+
+.genre-placeholder p {
+  font-size: 16px;
+  opacity: 0.8;
+}
+
+.genre-section .carousel-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
