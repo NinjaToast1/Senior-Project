@@ -1,9 +1,7 @@
 # SQLAlchemy ORM models. Mirrors the real tables already in mediaV2.db and
 # UsersV2.db (column names, nullability, constraints) rather than a schema
 # designed from scratch.
-from datetime import datetime
-
-from sqlalchemy import CheckConstraint, ForeignKey, JSON
+from sqlalchemy import ForeignKey, JSON
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 
 from database import MediaBase, UsersBase
@@ -65,7 +63,12 @@ class User(UsersBase):
     location: Mapped[str] = mapped_column(nullable=False)
 
     preference_links: Mapped[list["UserPreferenceGenre"]] = relationship(back_populates="user")
-    ratings: Mapped[list["Rating"]] = relationship(back_populates="user")
+    # ratings_small has no foreign key to user, so the join condition
+    # can't be inferred - see Rating below.
+    ratings: Mapped[list["Rating"]] = relationship(
+        back_populates="user",
+        primaryjoin="User.id == foreign(Rating.user_id)",
+    )
 
 
 class Genre(UsersBase):
@@ -88,16 +91,38 @@ class UserPreferenceGenre(UsersBase):
 
 
 class Rating(UsersBase):
-    """media_id refers to movies.id or tv_shows.id depending on media_type -
-    those tables live in mediaV2.db, so this isn't a real foreign key."""
-    __tablename__ = "rating"
-    __table_args__ = (
-        CheckConstraint("media_type IN ('movie', 'tv')", name="ck_rating_media_type"),
-    )
-    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)
-    media_type: Mapped[str] = mapped_column(primary_key=True)
-    media_id: Mapped[int] = mapped_column(primary_key=True)
-    rating: Mapped[int] = mapped_column(nullable=False)
-    rated_at: Mapped[datetime] = mapped_column(nullable=False)
+    """One user's 1-5 rating of one movie, keyed by TMDB id.
 
-    user: Mapped["User"] = relationship(back_populates="ratings")
+    Maps the ratings_small table, which was already populated (79,021 rows)
+    and is left exactly as it was found: three columns, camelCase names,
+    and no constraints. The snake_case attribute names are mapped onto
+    those columns so calling code matches the rest of these models.
+
+    An earlier build wrote to a separate `rating` table here, with
+    media_type/media_id/rated_at columns. That table was always empty and
+    has been dropped; this is the one place user ratings are stored.
+
+    tmdb_id refers to movies.id over in mediaV2.db - a different SQLite
+    file, so it can't be a real foreign key. Every id stored today is a
+    movie. Adding TV ratings would need a media_type column back, because
+    TMDB numbers movies and shows independently (371 of the ids in here
+    are also valid tv_shows ids).
+    """
+    __tablename__ = "ratings_small"
+
+    # The table has no PRIMARY KEY and no NOT NULL in the database, but
+    # SQLAlchemy needs a key to identify a row - so (user_id, tmdb_id) is
+    # declared here only. create_all() never alters an existing table, so
+    # ratings_small itself stays untouched.
+    #
+    # The upshot: SQLite is NOT enforcing uniqueness. A re-rating has to
+    # look up the existing row and update it (or delete-then-insert);
+    # INSERT .. ON CONFLICT won't work without a real unique index.
+    user_id: Mapped[int] = mapped_column("userId", primary_key=True)
+    tmdb_id: Mapped[int] = mapped_column("tmdbId", primary_key=True)
+    rating: Mapped[int] = mapped_column(nullable=False)
+
+    user: Mapped["User"] = relationship(
+        back_populates="ratings",
+        primaryjoin="User.id == foreign(Rating.user_id)",
+    )
