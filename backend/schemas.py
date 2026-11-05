@@ -180,6 +180,24 @@ class MediaCard(BaseModel):
     watch_link: str | None = None
 
 
+class RatingIn(BaseModel):
+    """The body of PUT /me/ratings/{media_type}/{tmdb_id} - just the stars.
+
+    1-5 integers only, matching both the star widget and every rating
+    already in ratings_small. Field(ge=1, le=5) is what turns a 0, a 6, or
+    a 4.5 into a 422 instead of a bad row in the database.
+    """
+    rating: int = Field(ge=1, le=5)
+
+
+class RatingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    tmdb_id: int
+    media_type: MediaType
+    rating: int
+
+
 class SearchSuggestion(BaseModel):
     # One row in the search bar's autocomplete dropdown - just the text,
     # not a full MediaCard, so suggestions stay light while typing.

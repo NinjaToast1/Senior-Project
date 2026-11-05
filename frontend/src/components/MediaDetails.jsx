@@ -1,9 +1,36 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { apiFetch } from '../api'
+import { useAuth } from '../auth/useAuth'
+import StarRating from './StarRating'
 
 // Full-screen detail overlay for one movie or show - used by Home and the
 // Search page. Clicking the dark backdrop or the ✕, or pressing Escape,
 // calls onClose.
 function MediaDetails({ media, onClose }) {
+  const { token } = useAuth()
+
+  // The rating endpoints are keyed by both, since TMDB numbers movies and
+  // shows separately - id 105 is a different title in each.
+  const ratingPath = `/me/ratings/${media.media_type}/${media.id}`
+
+  // The logged-in user's own rating of this title - separate from
+  // media.vote_average, which is everyone's TMDB average.
+  //
+  // Tagged with the path it belongs to, the same way Search.jsx tags its
+  // results. When the overlay switches to a different title, `key` no
+  // longer matches and the derived values below fall back to "loading"
+  // instead of briefly showing the previous title's stars.
+  const [saved, setSaved] = useState({ key: null, status: 'ready', value: null, error: '' })
+  const isCurrent = saved.key === ratingPath
+
+  // Derived, not stored: a logged-out visitor has nothing to fetch and
+  // nothing to show, so there's no state to set for that case.
+  // 'loading' | 'ready' | 'error'
+  const ratingStatus = !token ? 'ready' : isCurrent ? saved.status : 'loading'
+  const myRating = token && isCurrent ? saved.value : null
+  const ratingError = isCurrent ? saved.error : ''
+
   useEffect(() => {
     const closeOnEscape = (event) => {
       if (event.key === 'Escape') onClose()
@@ -11,6 +38,55 @@ function MediaDetails({ media, onClose }) {
     window.addEventListener('keydown', closeOnEscape)
     return () => window.removeEventListener('keydown', closeOnEscape)
   }, [onClose])
+
+  // Load this user's saved rating when the overlay opens. Nothing to fetch
+  // when logged out - the endpoint would just 401.
+  useEffect(() => {
+    if (!token) return
+
+    const controller = new AbortController()
+    const key = ratingPath
+
+    apiFetch(key, { token, signal: controller.signal })
+      // The endpoint answers null for an unrated title, so there's no
+      // "not found" case to handle separately here.
+      .then((row) => setSaved({ key, status: 'ready', value: row ? row.rating : null, error: '' }))
+      .catch((error) => {
+        if (error.name !== 'AbortError') {
+          setSaved({ key, status: 'error', value: null, error: '' })
+        }
+      })
+
+    return () => controller.abort()
+  }, [ratingPath, token])
+
+  // Shared by rating and clearing, which differ only in the request and
+  // the value to show. Both update the stars immediately and put the old
+  // value back if the request fails, so the widget never shows a rating
+  // the database didn't actually accept.
+  const writeRating = async (stars, request) => {
+    const key = ratingPath
+    const previous = myRating
+    setSaved({ key, status: 'ready', value: stars, error: '' })
+    try {
+      await apiFetch(key, { token, ...request })
+    } catch (error) {
+      setSaved({ key, status: 'ready', value: previous, error: error.message })
+    }
+  }
+
+  const saveRating = (stars) =>
+    writeRating(stars, {
+      method: 'PUT',
+      body: { rating: stars },
+      fallbackError: 'Could not save your rating',
+    })
+
+  const clearRating = () =>
+    writeRating(null, {
+      method: 'DELETE',
+      fallbackError: 'Could not clear your rating',
+    })
 
   return (
     <div className="media-details-backdrop" onClick={onClose}>
@@ -32,6 +108,44 @@ function MediaDetails({ media, onClose }) {
         {media.genres.length > 0 && (
           <p className="media-details-genres">{media.genres.join(', ')}</p>
         )}
+
+        {/* Your own rating. Labelled separately from the ★ above so the
+            two numbers don't read as one. */}
+        <div className="my-rating">
+          <p className="my-rating-label">
+            {token ? 'Your rating' : 'Rate this'}
+          </p>
+
+          {ratingStatus === 'error' ? (
+            <p className="my-rating-message">Couldn't load your rating.</p>
+          ) : (
+            <>
+              {/* Shown greyed out and inert when logged out, so the feature
+                  is visible before anyone has an account. The backend
+                  rejects anonymous writes regardless. */}
+              <StarRating
+                value={myRating}
+                onRate={saveRating}
+                onClear={clearRating}
+                disabled={!token || ratingStatus === 'loading'}
+              />
+
+              {!token && (
+                <p className="my-rating-message">
+                  <Link to="/login">Log in</Link> to rate this.
+                </p>
+              )}
+
+              {token && ratingStatus === 'ready' && myRating != null && (
+                <p className="my-rating-message">
+                  Click the same star again to clear it.
+                </p>
+              )}
+
+              {ratingError && <p className="my-rating-error">{ratingError}</p>}
+            </>
+          )}
+        </div>
 
         <p className="media-details-overview">
           {media.overview || 'No description available.'}

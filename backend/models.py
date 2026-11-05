@@ -91,35 +91,42 @@ class UserPreferenceGenre(UsersBase):
 
 
 class Rating(UsersBase):
-    """One user's 1-5 rating of one movie, keyed by TMDB id.
+    """One user's 1-5 star rating of one movie or show.
 
-    Maps the ratings_small table, which was already populated (79,021 rows)
-    and is left exactly as it was found: three columns, camelCase names,
-    and no constraints. The snake_case attribute names are mapped onto
-    those columns so calling code matches the rest of these models.
+    Maps the ratings_small table, which arrived already populated (79,021
+    rows) with three camelCase columns and no constraints. The snake_case
+    attribute names are mapped onto those columns so calling code matches
+    the rest of these models.
 
     An earlier build wrote to a separate `rating` table here, with
     media_type/media_id/rated_at columns. That table was always empty and
     has been dropped; this is the one place user ratings are stored.
 
-    tmdb_id refers to movies.id over in mediaV2.db - a different SQLite
-    file, so it can't be a real foreign key. Every id stored today is a
-    movie. Adding TV ratings would need a media_type column back, because
-    TMDB numbers movies and shows independently (371 of the ids in here
-    are also valid tv_shows ids).
+    tmdb_id refers to movies.id or tv_shows.id over in mediaV2.db - a
+    different SQLite file, so it can't be a real foreign key. Which of the
+    two tables is what media_type says, and the API checks the id really
+    exists there before saving (see routers/ratings.py).
+
+    media_type was added by backend/migrations/add_media_type_to_ratings.py,
+    along with the unique index the upsert below relies on. Before that
+    migration the table could only describe movies: TMDB numbers movies and
+    shows in independent sequences, so 423 ids in mediaV2.db are valid in
+    both tables and none of those pairs is the same title (id 105 is the
+    movie "Back to the Future" and the show "Sex and the City").
     """
     __tablename__ = "ratings_small"
 
-    # The table has no PRIMARY KEY and no NOT NULL in the database, but
-    # SQLAlchemy needs a key to identify a row - so (user_id, tmdb_id) is
-    # declared here only. create_all() never alters an existing table, so
-    # ratings_small itself stays untouched.
-    #
-    # The upshot: SQLite is NOT enforcing uniqueness. A re-rating has to
-    # look up the existing row and update it (or delete-then-insert);
-    # INSERT .. ON CONFLICT won't work without a real unique index.
+    # (userId, tmdbId, media_type) is the real key - the migration backs it
+    # with a UNIQUE index, which is what lets routers/ratings.py save a
+    # re-rating as one INSERT .. ON CONFLICT instead of a read-then-write.
+    # Declaring it primary_key here is also what lets db.get(Rating, (...))
+    # look a row up by that tuple; the table itself still has no PRIMARY KEY.
     user_id: Mapped[int] = mapped_column("userId", primary_key=True)
     tmdb_id: Mapped[int] = mapped_column("tmdbId", primary_key=True)
+    # "movie" or "tv", matching MediaType in schemas.py. No CHECK constraint
+    # in the database (adding one to an existing SQLite table means rebuilding
+    # it) - the Literal in RatingIn is what rejects anything else.
+    media_type: Mapped[str] = mapped_column(nullable=False, default="movie", primary_key=True)
     rating: Mapped[int] = mapped_column(nullable=False)
 
     user: Mapped["User"] = relationship(
