@@ -162,6 +162,11 @@ class Token(BaseModel):
 class WatchProvider(BaseModel):
     provider_name: str
     logo_url: str
+    # Where the badge links: this provider's own search results for the
+    # title, or TMDB's watch page for providers we have no search URL for
+    # (see PROVIDER_SEARCH_URLS in tmdb.py). None if neither is available,
+    # which renders the logo without a link.
+    url: str | None = None
 
 
 class MediaCard(BaseModel):

@@ -151,24 +151,53 @@ function MediaDetails({ media, onClose }) {
           {media.overview || 'No description available.'}
         </p>
 
-        {/* Every badge links to the same watch_link - TMDB gives one
-            combined page per title, not a deep link per provider. */}
-        {media.watch_providers.length > 0 && media.watch_link && (
+        {/* Each badge goes to that provider's own search results for this
+            title (provider.url, built in tmdb.py). Providers we have no
+            search URL for fall back to TMDB's watch page, which lists the
+            title across every service. */}
+        {media.watch_providers.length > 0 && (
           <div className="watch-providers">
             <p className="watch-providers-label">Watch on:</p>
             <div className="watch-providers-logos">
-              {media.watch_providers.map((provider) => (
-                <a
-                  key={provider.provider_name}
-                  href={media.watch_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={provider.provider_name}
-                >
-                  <img src={provider.logo_url} alt={provider.provider_name} />
-                </a>
-              ))}
+              {media.watch_providers.map((provider) =>
+                // url is null only if a provider had no search URL *and*
+                // TMDB sent no watch link - then show the logo unlinked
+                // rather than a link that goes nowhere.
+                provider.url ? (
+                  <a
+                    key={provider.provider_name}
+                    href={provider.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Search ${provider.provider_name} for ${media.title}`}
+                  >
+                    <img src={provider.logo_url} alt={provider.provider_name} />
+                  </a>
+                ) : (
+                  <img
+                    key={provider.provider_name}
+                    src={provider.logo_url}
+                    alt={provider.provider_name}
+                    title={provider.provider_name}
+                  />
+                ),
+              )}
             </div>
+
+            {/* Kept deliberately: TMDB licenses this availability data from
+                JustWatch on the condition that it's attributed back to
+                their page, and it's also the most useful catch-all link -
+                every provider for this title, with working deep links. */}
+            {media.watch_link && (
+              <a
+                className="watch-providers-tmdb"
+                href={media.watch_link}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                See all options on TMDB ↗
+              </a>
+            )}
           </div>
         )}
 

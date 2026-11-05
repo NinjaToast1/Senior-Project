@@ -360,6 +360,12 @@
   font-weight: bold;
 }
 
+.watch-providers-tmdb {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
 .watch-providers-logos {
   display: flex;
   flex-wrap: wrap;
