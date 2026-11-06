@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from config import CORS_ORIGINS
 from database import UsersBase, users_engine
 import models  # noqa: F401 - registers the ORM tables before create_all below
-from routers import media, users
+from routers import media, ratings, users
 
 # Adds any UsersV2.db tables that don't exist yet (e.g. after a new model
 # is added). mediaV2.db is a ready-made TMDB import, so it's left alone.
@@ -29,3 +29,4 @@ app.add_middleware(
 
 app.include_router(users.router)
 app.include_router(media.router)
+app.include_router(ratings.router)

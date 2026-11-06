@@ -1,9 +1,7 @@
 # SQLAlchemy ORM models. Mirrors the real tables already in mediaV2.db and
 # UsersV2.db (column names, nullability, constraints) rather than a schema
 # designed from scratch.
-from datetime import datetime
-
-from sqlalchemy import CheckConstraint, ForeignKey, JSON
+from sqlalchemy import ForeignKey, JSON
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 
 from database import MediaBase, UsersBase
@@ -65,7 +63,12 @@ class User(UsersBase):
     location: Mapped[str] = mapped_column(nullable=False)
 
     preference_links: Mapped[list["UserPreferenceGenre"]] = relationship(back_populates="user")
-    ratings: Mapped[list["Rating"]] = relationship(back_populates="user")
+    # ratings_small has no foreign key to user, so the join condition
+    # can't be inferred - see Rating below.
+    ratings: Mapped[list["Rating"]] = relationship(
+        back_populates="user",
+        primaryjoin="User.id == foreign(Rating.user_id)",
+    )
 
 
 class Genre(UsersBase):
@@ -88,16 +91,45 @@ class UserPreferenceGenre(UsersBase):
 
 
 class Rating(UsersBase):
-    """media_id refers to movies.id or tv_shows.id depending on media_type -
-    those tables live in mediaV2.db, so this isn't a real foreign key."""
-    __tablename__ = "rating"
-    __table_args__ = (
-        CheckConstraint("media_type IN ('movie', 'tv')", name="ck_rating_media_type"),
-    )
-    user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), primary_key=True)
-    media_type: Mapped[str] = mapped_column(primary_key=True)
-    media_id: Mapped[int] = mapped_column(primary_key=True)
-    rating: Mapped[int] = mapped_column(nullable=False)
-    rated_at: Mapped[datetime] = mapped_column(nullable=False)
+    """One user's 1-5 star rating of one movie or show.
 
-    user: Mapped["User"] = relationship(back_populates="ratings")
+    Maps the ratings_small table, which arrived already populated (79,021
+    rows) with three camelCase columns and no constraints. The snake_case
+    attribute names are mapped onto those columns so calling code matches
+    the rest of these models.
+
+    An earlier build wrote to a separate `rating` table here, with
+    media_type/media_id/rated_at columns. That table was always empty and
+    has been dropped; this is the one place user ratings are stored.
+
+    tmdb_id refers to movies.id or tv_shows.id over in mediaV2.db - a
+    different SQLite file, so it can't be a real foreign key. Which of the
+    two tables is what media_type says, and the API checks the id really
+    exists there before saving (see routers/ratings.py).
+
+    media_type was added by backend/migrations/add_media_type_to_ratings.py,
+    along with the unique index the upsert below relies on. Before that
+    migration the table could only describe movies: TMDB numbers movies and
+    shows in independent sequences, so 423 ids in mediaV2.db are valid in
+    both tables and none of those pairs is the same title (id 105 is the
+    movie "Back to the Future" and the show "Sex and the City").
+    """
+    __tablename__ = "ratings_small"
+
+    # (userId, tmdbId, media_type) is the real key - the migration backs it
+    # with a UNIQUE index, which is what lets routers/ratings.py save a
+    # re-rating as one INSERT .. ON CONFLICT instead of a read-then-write.
+    # Declaring it primary_key here is also what lets db.get(Rating, (...))
+    # look a row up by that tuple; the table itself still has no PRIMARY KEY.
+    user_id: Mapped[int] = mapped_column("userId", primary_key=True)
+    tmdb_id: Mapped[int] = mapped_column("tmdbId", primary_key=True)
+    # "movie" or "tv", matching MediaType in schemas.py. No CHECK constraint
+    # in the database (adding one to an existing SQLite table means rebuilding
+    # it) - the Literal in RatingIn is what rejects anything else.
+    media_type: Mapped[str] = mapped_column(nullable=False, default="movie", primary_key=True)
+    rating: Mapped[int] = mapped_column(nullable=False)
+
+    user: Mapped["User"] = relationship(
+        back_populates="ratings",
+        primaryjoin="User.id == foreign(Rating.user_id)",
+    )

@@ -24,6 +24,18 @@ __pycache__/
 *.sqlite
 *.sqlite3
 
+# SQLite's scratch files, created while a database is open and deleted when
+# it closes cleanly. The patterns above don't catch these - the suffix comes
+# after the .db, so "*.db" doesn't match "foo.db-wal".
+#
+# Worth ignoring rather than just untidy: a -wal checked out next to a .db
+# it doesn't belong to can be replayed into that database on open, which
+# can corrupt it.
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
 # =========================
 # Node / Frontend (React/Vite)
 # =========================

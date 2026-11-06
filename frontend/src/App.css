@@ -252,7 +252,7 @@
 
 .media-details h2 {
   margin: 0 0 8px;
-  color: #000;
+  color: #ffffff;
 }
 
 .media-details-close {
@@ -286,6 +286,67 @@
   font-style: italic;
 }
 
+/* Your own star rating (components/StarRating.jsx) */
+
+.my-rating {
+  margin: 0 0 16px;
+  /* Centers the label and the helper line under the stars; the stars
+     themselves are a flex row, so they get justify-content below. */
+  text-align: center;
+}
+
+.my-rating-label {
+  margin: 0 0 4px;
+  font-weight: bold;
+}
+
+.star-rating {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.star {
+  /* A button, so the stars are clickable and keyboard-reachable, with the
+     default button chrome stripped off. */
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  /* The unfilled state: a dim star rather than an empty outline, so all
+     five are visible against the dark overlay. */
+  color: #3a4a6b;
+  transition: color 0.1s;
+}
+
+.star-filled {
+  color: #ffc107;
+}
+
+/* Logged out, or while the saved rating is still loading. */
+.star-rating-disabled .star {
+  cursor: default;
+}
+
+.star:disabled {
+  /* Overrides the browser's own greying, which would wash out the gold. */
+  opacity: 0.55;
+}
+
+.my-rating-message {
+  margin: 4px 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.my-rating-error {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #ff8080;
+}
+
 .media-details-overview {
   margin: 0 0 16px;
 }
@@ -297,6 +358,12 @@
 .watch-providers-label {
   margin: 0 0 8px;
   font-weight: bold;
+}
+
+.watch-providers-tmdb {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
 }
 
 .watch-providers-logos {
