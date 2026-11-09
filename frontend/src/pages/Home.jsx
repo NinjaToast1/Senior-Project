@@ -1,16 +1,13 @@
-
 // Home page - account dropdown, centered logo, search bar,
 // and multiple recommendation carousels.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth/useAuth'
 import MediaCard from '../components/MediaCard'
 import MediaDetails from '../components/MediaDetails'
 import SearchBar from '../components/SearchBar'
-
-const VISIBLE_CARDS = 5
 
 const GENRE_SECTIONS = [
   {
@@ -85,6 +82,36 @@ function Home() {
 
   const [selectedMedia, setSelectedMedia] = useState(null)
 
+  // Tracks the available width of the recommendation carousel.
+  const carouselViewportRef = useRef(null)
+
+  // Number of cards that can fit completely inside the viewport.
+  const [cardsThatFit, setCardsThatFit] = useState(1)
+
+  // Measure the carousel whenever its size changes.
+  useEffect(() => {
+    const viewport = carouselViewportRef.current
+
+    if (!viewport) return
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      const width = entries[0].contentRect.width
+
+      // Each card is 200px wide with a 20px gap.
+      const cards = Math.max(
+        1,
+        Math.floor((width + 20) / 220)
+      )
+
+      setCardsThatFit(cards)
+    })
+
+    resizeObserver.observe(viewport)
+
+    return () => resizeObserver.disconnect()
+  }, [])
+
+  // Load recommendations from the backend.
   useEffect(() => {
     const controller = new AbortController()
 
@@ -107,8 +134,26 @@ function Home() {
     return () => controller.abort()
   }, [token])
 
+  // The last valid starting position keeps the final card fully visible.
+  const maxStartIndex = Math.max(
+    0,
+    recommendations.length - cardsThatFit
+  )
+
+  // Keep the carousel in a valid position if the window is resized.
+  useEffect(() => {
+    setStartIndex((current) =>
+      Math.min(current, maxStartIndex)
+    )
+  }, [maxStartIndex])
+
   const atStart = startIndex === 0
-  const atEnd = startIndex + VISIBLE_CARDS >= recommendations.length
+  const atEnd = startIndex >= maxStartIndex
+
+  // Show one extra preview card except at the end of the carousel.
+  const cardsToRender = atEnd
+    ? cardsThatFit
+    : cardsThatFit + 1
 
   return (
     <div className="home-page">
@@ -120,6 +165,7 @@ function Home() {
       )}
 
       <header className="home-header">
+
         {/* Account dropdown */}
         <div className="header-left">
           <details className="account-menu">
@@ -183,13 +229,20 @@ function Home() {
             type="button"
             className="carousel-arrow"
             aria-label="Previous"
-            onClick={() => setStartIndex(startIndex - 1)}
+            onClick={() => {
+              setStartIndex((current) =>
+                Math.max(0, current - 1)
+              )
+            }}
             disabled={atStart}
           >
             ←
           </button>
 
-          <div className="carousel-viewport">
+          <div
+            className="carousel-viewport"
+            ref={carouselViewportRef}
+          >
             {status === 'loading' && (
               <p>Loading recommendations...</p>
             )}
@@ -207,7 +260,10 @@ function Home() {
             {status === 'loaded' && recommendations.length > 0 && (
               <div className="carousel-track">
                 {recommendations
-                  .slice(startIndex, startIndex + VISIBLE_CARDS)
+                  .slice(
+                    startIndex,
+                    startIndex + cardsToRender
+                  )
                   .map((media) => (
                     <MediaCard
                       key={`${media.media_type}-${media.id}`}
@@ -223,7 +279,11 @@ function Home() {
             type="button"
             className="carousel-arrow"
             aria-label="Next"
-            onClick={() => setStartIndex(startIndex + 1)}
+            onClick={() => {
+              setStartIndex((current) =>
+                Math.min(current + 1, maxStartIndex)
+              )
+            }}
             disabled={atEnd}
           >
             →

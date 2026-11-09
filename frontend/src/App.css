@@ -158,12 +158,14 @@
 
 .carousel-viewport {
   flex: 1;
+  min-width: 0;
   overflow: hidden;
 }
 
 .carousel-track {
   display: flex;
   gap: 20px;
+  width: max-content;
 }
 
 /* Poster card (components/MediaCard.jsx). flex-basis is for the Home
@@ -850,4 +852,46 @@
 .genre-section .carousel-arrow:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* Full browser-window homepage layout */
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.home-page {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+/* Remove maximum-width restrictions from homepage headings */
+.recommendations-heading {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+}
+
+/* Allow genre sections to use the entire available width */
+.genre-section {
+  width: 100%;
+  max-width: none;
+  margin: 35px 0;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+/* General recommendations section */
+#center {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
 }
