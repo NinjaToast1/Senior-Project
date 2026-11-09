@@ -1,12 +1,13 @@
 // Account page - lets a logged-in user edit their profile, password, and
-// genre preferences. Each section saves on its own, since each one has its
-// own endpoint (PUT /me, PUT /me/password, PUT /me/genres).
+// genre preferences. Each section saves on its own.
+
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../api'
 import { useAuth } from '../auth/useAuth'
 import FormField from '../components/FormField'
 import GenrePicker from '../components/GenrePicker'
+import SearchBar from '../components/SearchBar'
 import { GENDER_OPTIONS, STATE_OPTIONS } from '../profile/profileFields'
 import { useValidatedForm } from '../profile/useValidatedForm'
 
@@ -16,25 +17,22 @@ const EMPTY_PASSWORD_FORM = {
   confirmPassword: '',
 }
 
-// Username, age, gender, and state - saved together with PUT /me.
+// Username, age, gender, and state.
 function ProfileSection({ user, token, onSaved }) {
-  // Starts filled in with the user's current values. Age is kept as a
-  // string while editing, the same as on the sign-up form.
   const { form, fieldProps, validateAll } = useValidatedForm({
     username: user.username,
     age: String(user.age),
     gender: user.gender,
     location: user.location,
   })
-  const [status, setStatus] = useState('idle') // idle | saving | success | error
+
+  const [status, setStatus] = useState('idle')
   const [message, setMessage] = useState('')
 
   const handleSubmit = async (event) => {
     event.preventDefault()
 
-    if (!validateAll()) {
-      return
-    }
+    if (!validateAll()) return
 
     setStatus('saving')
     setMessage('')
@@ -63,44 +61,69 @@ function ProfileSection({ user, token, onSaved }) {
 
   return (
     <section className="account-section">
-      <h2>Profile</h2>
 
       <form onSubmit={handleSubmit} noValidate>
-        <FormField label="Username" maxLength={20} {...fieldProps('username')} />
-        <FormField label="Age" type="number" min={13} max={120} {...fieldProps('age')} />
-        <FormField label="Gender" options={GENDER_OPTIONS} {...fieldProps('gender')} />
-        <FormField label="State" options={STATE_OPTIONS} {...fieldProps('location')} />
+        <FormField
+          label="Username"
+          maxLength={20}
+          {...fieldProps('username')}
+        />
 
-        <button type="submit" className="primary-button" disabled={status === 'saving'}>
+        <FormField
+          label="Age"
+          type="number"
+          min={13}
+          max={120}
+          {...fieldProps('age')}
+        />
+
+        <FormField
+          label="Gender"
+          options={GENDER_OPTIONS}
+          {...fieldProps('gender')}
+        />
+
+        <FormField
+          label="State"
+          options={STATE_OPTIONS}
+          {...fieldProps('location')}
+        />
+
+        <button
+          type="submit"
+          className="primary-button"
+          disabled={status === 'saving'}
+        >
           {status === 'saving' ? 'Saving...' : 'Save profile'}
         </button>
       </form>
 
       {message && (
-        <p className={`form-message ${status === 'error' ? 'error' : 'success'}`}>{message}</p>
+        <p className={`form-message ${status === 'error' ? 'error' : 'success'}`}>
+          {message}
+        </p>
       )}
     </section>
   )
 }
 
-// Change password - needs the current password, checked by PUT /me/password.
+// Change password.
 function PasswordSection({ token }) {
-  const { form, fieldProps, validateAll, reset } = useValidatedForm(EMPTY_PASSWORD_FORM)
-  const [status, setStatus] = useState('idle') // idle | saving | success | error
+  const { form, fieldProps, validateAll, reset } =
+    useValidatedForm(EMPTY_PASSWORD_FORM)
+
+  const [status, setStatus] = useState('idle')
   const [message, setMessage] = useState('')
 
   const handleSubmit = async (event) => {
     event.preventDefault()
 
-    if (!validateAll()) {
-      return
-    }
+    if (!validateAll()) return
 
     setStatus('saving')
     setMessage('')
 
     try {
-      // Success is 204 No Content, so there's no response body to use.
       await apiFetch('/me/password', {
         method: 'PUT',
         token,
@@ -111,7 +134,6 @@ function PasswordSection({ token }) {
         fallbackError: 'Failed to change password',
       })
 
-      // Clear the fields so the passwords don't stay sitting in the form.
       reset(EMPTY_PASSWORD_FORM)
       setStatus('success')
       setMessage('Password changed.')
@@ -132,12 +154,14 @@ function PasswordSection({ token }) {
           autoComplete="current-password"
           {...fieldProps('currentPassword')}
         />
+
         <FormField
           label="New password"
           type="password"
           autoComplete="new-password"
           {...fieldProps('password')}
         />
+
         <FormField
           label="Confirm new password"
           type="password"
@@ -145,34 +169,42 @@ function PasswordSection({ token }) {
           {...fieldProps('confirmPassword')}
         />
 
-        <button type="submit" className="primary-button" disabled={status === 'saving'}>
+        <button
+          type="submit"
+          className="primary-button"
+          disabled={status === 'saving'}
+        >
           {status === 'saving' ? 'Saving...' : 'Change password'}
         </button>
       </form>
 
       {message && (
-        <p className={`form-message ${status === 'error' ? 'error' : 'success'}`}>{message}</p>
+        <p className={`form-message ${status === 'error' ? 'error' : 'success'}`}>
+          {message}
+        </p>
       )}
     </section>
   )
 }
 
-// Genre likes/dislikes - loaded from and saved to /me/genres.
+// Genre likes and dislikes.
 function GenresSection({ token }) {
-  const [preferences, setPreferences] = useState({}) // { genreId: 1 | -1 }
-  const [loadStatus, setLoadStatus] = useState('loading') // loading | loaded | error
-  const [saveStatus, setSaveStatus] = useState('idle') // idle | saving | success | error
+  const [preferences, setPreferences] = useState({})
+  const [loadStatus, setLoadStatus] = useState('loading')
+  const [saveStatus, setSaveStatus] = useState('idle')
   const [message, setMessage] = useState('')
 
   useEffect(() => {
     apiFetch('/me/genres', { token })
       .then((data) => {
-        // The API lists every genre, with 0 for "not selected". GenrePicker
-        // treats a missing key as not selected, so leave the 0s out.
         const map = {}
+
         for (const item of data) {
-          if (item.preference !== 0) map[item.genre_id] = item.preference
+          if (item.preference !== 0) {
+            map[item.genre_id] = item.preference
+          }
         }
+
         setPreferences(map)
         setLoadStatus('loaded')
       })
@@ -184,7 +216,6 @@ function GenresSection({ token }) {
     setMessage('')
 
     try {
-      // PUT /me/genres replaces the full preference set with what's sent.
       await apiFetch('/me/genres', {
         method: 'PUT',
         token,
@@ -205,18 +236,22 @@ function GenresSection({ token }) {
 
   return (
     <section className="account-section">
-      <h2>Genres</h2>
+      <h2>Genre Preferences</h2>
 
       {loadStatus === 'loading' && <p>Loading...</p>}
+
       {loadStatus === 'error' && (
-        <p className="form-message error">Couldn't load your preferences.</p>
+        <p className="form-message error">
+          Couldn't load your preferences.
+        </p>
       )}
 
-      {/* Hidden until loaded - otherwise saving early would send an empty
-          set and wipe out the user's saved genres. */}
       {loadStatus === 'loaded' && (
         <>
-          <GenrePicker value={preferences} onChange={setPreferences} />
+          <GenrePicker
+            value={preferences}
+            onChange={setPreferences}
+          />
 
           <button
             type="button"
@@ -228,7 +263,9 @@ function GenresSection({ token }) {
           </button>
 
           {message && (
-            <p className={`form-message ${saveStatus === 'error' ? 'error' : 'success'}`}>{message}</p>
+            <p className={`form-message ${saveStatus === 'error' ? 'error' : 'success'}`}>
+              {message}
+            </p>
           )}
         </>
       )}
@@ -236,21 +273,27 @@ function GenresSection({ token }) {
   )
 }
 
+// Main account page.
 function Account() {
   const navigate = useNavigate()
   const { token, user, status: authStatus, setUser } = useAuth()
 
-  // Redirect to /login once we know there's no logged-in user. Waits for
-  // authStatus === 'ready' so a page refresh doesn't bounce someone who
-  // actually is logged in while their saved token is still being checked.
+  const [activeTab, setActiveTab] = useState('Change User Info')
+
+  const accountTabs = [
+    'Change User Info',
+    'Account Security',
+    'Change Preferences',
+    'View My Ratings',
+    'Manage/Delete Account',
+  ]
+
   useEffect(() => {
     if (authStatus === 'ready' && !user) {
       navigate('/login')
     }
   }, [authStatus, user, navigate])
 
-  // Covers both "still checking the saved token" and the moment before the
-  // redirect above kicks in - the sections below all need a real user.
   if (!user) {
     return (
       <div className="account-page">
@@ -263,17 +306,89 @@ function Account() {
 
   return (
     <div className="account-page">
-      <Link to="/" className="home-link">
-        Home
-      </Link>
 
-      <div className="account-card">
-        <h1>Account</h1>
+      {/* Header matching the homepage */}
+      <header className="home-header">
 
-        <ProfileSection user={user} token={token} onSaved={setUser} />
-        <PasswordSection token={token} />
-        <GenresSection token={token} />
+        {/* Home button */}
+        <div className="header-left">
+          <Link to="/" className="home-button">
+            Home
+          </Link>
+        </div>
+
+        {/* Centered logo */}
+        <div className="header-center">
+          <Link to="/" className="header-logo">
+            <h1>What2Watch</h1>
+          </Link>
+        </div>
+
+        {/* Search bar */}
+        <div className="header-right">
+          <SearchBar />
+        </div>
+
+      </header>
+
+      {/* Account layout */}
+      <div className="account-layout">
+
+        {/* Sidebar */}
+        <aside className="account-sidebar">
+          <h2>Account Settings</h2>
+
+          <nav className="account-tabs">
+            {accountTabs.map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                className={`account-tab ${
+                  activeTab === tab ? 'active' : ''
+                }`}
+                onClick={() => setActiveTab(tab)}
+              >
+                {tab}
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        {/* Main content area */}
+        <main className="account-content">
+          <h1>{activeTab}</h1>
+
+          {activeTab === 'Change User Info' && (
+            <ProfileSection
+              user={user}
+              token={token}
+              onSaved={setUser}
+            />
+          )}
+
+          {activeTab === 'Account Security' && (
+            <PasswordSection token={token} />
+          )}
+
+          {activeTab === 'Change Preferences' && (
+            <GenresSection token={token} />
+          )}
+
+          {activeTab === 'View My Ratings' && (
+            <div className="account-content-placeholder">
+              <p>Your ratings will go here.</p>
+            </div>
+          )}
+
+          {activeTab === 'Manage/Delete Account' && (
+            <div className="account-content-placeholder">
+              <p>Account management options will go here.</p>
+            </div>
+          )}
+        </main>
+
       </div>
+
     </div>
   )
 }
