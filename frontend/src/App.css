@@ -1112,3 +1112,19 @@ body,
     padding: 25px 20px;
   }
 }
+
+/* Login page header */
+.account-page .home-header {
+  flex-shrink: 0;
+}
+
+/* Login page card positioning */
+.account-page > .account-card {
+  align-self: center;
+  margin: 40px 20px;
+}
+
+/* Keep the login page content starting at the top */
+.account-page {
+  justify-content: flex-start;
+}
