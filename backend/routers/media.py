@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
 
+import recommender
 from auth import get_current_user
 from database import get_media_db, get_users_db
 from models import Genre, User
@@ -90,17 +91,36 @@ def get_recommendations(
 @router.get("/recommendations/me", response_model=list[MediaCard])
 def get_my_recommendations(
     limit: int = Query(default=20, ge=1, le=100),
+    media_type: Literal["movie", "tv", "both"] = "both",
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_media_db),
+    media_db: Session = Depends(get_media_db),
+    users_db: Session = Depends(get_users_db),
 ):
-    # /recommendations for the logged in user, genres come from saved preferences, disliked genres are dropped.
-    liked = [link.genre.name for link in current_user.preference_links if link.preference == 1]
-    disliked = [link.genre.name for link in current_user.preference_links if link.preference == -1]
+    """The logged-in user's personal picks from recommender.py: a model of
+    their ratings plus saved genre preferences. Already-rated titles and
+    disliked genres are left out."""
+    preferences = {link.genre.name: link.preference for link in current_user.preference_links}
+    media_types = list(MEDIA_TABLES) if media_type == "both" else [media_type]
+    picks = recommender.recommend(media_db, users_db, current_user.id, preferences, limit, media_types)
 
-    # Asks for the max (100) so there are still enough cards left after removing the disliked ones.
-    cards = get_recommendations(genres=liked, media_type="both", limit=100, db=db)
-    cards = [card for card in cards if not any(genre in disliked for genre in card["genres"])]
-    return cards[:limit]
+    # One query per table for the picked ids, then back into the
+    # recommender's best-first order.
+    rows_by_key = {}
+    for each_type in media_types:
+        ids = [media_id for pick_type, media_id, _ in picks if pick_type == each_type]
+        if not ids:
+            continue
+        table, title_column = MEDIA_TABLES[each_type]
+        stmt = text(f"SELECT {_card_columns(title_column)} FROM {table} WHERE id IN :ids").bindparams(
+            bindparam("ids", expanding=True)
+        )
+        for row in media_db.execute(stmt, {"ids": ids}).mappings():
+            rows_by_key[(each_type, row["id"])] = row
+    return [
+        build_card(rows_by_key[(pick_type, media_id)], pick_type)
+        for pick_type, media_id, _ in picks
+        if (pick_type, media_id) in rows_by_key
+    ]
 
 
 # --- Search --------------------------------------------------------------------
