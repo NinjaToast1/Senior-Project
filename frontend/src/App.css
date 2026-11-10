@@ -1128,3 +1128,21 @@ body,
 .account-page {
   justify-content: flex-start;
 }
+
+/* Search page - match the homepage background and full-width layout */
+.search-page {
+  flex: 1;
+  align-self: stretch;
+  width: 100%;
+  min-height: calc(100vh - 90px);
+  box-sizing: border-box;
+  padding: 40px 20px;
+  background-color: #101B35;
+  color: #FFFFFF;
+}
+
+/* Keep search results centered underneath the header */
+.search-page .search-heading {
+  color: #FFFFFF;
+  text-align: center;
+}

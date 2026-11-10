@@ -1,6 +1,4 @@
-// Search results page - /search?q=star&by=name (or by=genre). The search
-// bar sends people here; this page shows every match as a card, and
-// clicking one opens the same detail overlay as Home.
+// Search results page - /search?q=star&by=name (or by=genre).
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api'
@@ -13,21 +11,23 @@ const RESULT_LIMIT = 50
 function Search() {
   const [searchParams] = useSearchParams()
 
-  // The search lives in the URL (not state) so refresh, the back button,
+  // The search lives in the URL so refresh, the back button,
   // and shared links all show the same results.
   const query = (searchParams.get('q') || '').trim()
-  // Anything other than "genre" - including a missing or hand-edited
-  // value - falls back to a name search.
   const by = searchParams.get('by') === 'genre' ? 'genre' : 'name'
   const searchKey = `${by}:${query}`
 
-  // Results are tagged with the search they belong to. When the URL moves
-  // to a new search, the old results no longer match searchKey, so the
-  // page shows "Searching..." instead of the previous search's cards.
-  const [result, setResult] = useState({ key: null, status: 'loading', cards: [] })
-  const status = result.key === searchKey ? result.status : 'loading' // loading | loaded | error
+  // Results are tagged with the search they belong to.
+  const [result, setResult] = useState({
+    key: null,
+    status: 'loading',
+    cards: [],
+  })
 
-  // Movie/show shown in the full-screen detail overlay - null = closed.
+  const status =
+    result.key === searchKey ? result.status : 'loading'
+
+  // Movie/show shown in the detail overlay.
   const [selectedMedia, setSelectedMedia] = useState(null)
 
   useEffect(() => {
@@ -35,10 +35,16 @@ function Search() {
 
     const controller = new AbortController()
     const key = `${by}:${query}`
-    const params = new URLSearchParams({ q: query, by, limit: RESULT_LIMIT })
+    const params = new URLSearchParams({
+      q: query,
+      by,
+      limit: RESULT_LIMIT,
+    })
 
     apiFetch(`/search?${params}`, { signal: controller.signal })
-      .then((data) => setResult({ key, status: 'loaded', cards: data }))
+      .then((data) =>
+        setResult({ key, status: 'loaded', cards: data })
+      )
       .catch((error) => {
         if (error.name !== 'AbortError') {
           setResult({ key, status: 'error', cards: [] })
@@ -49,20 +55,40 @@ function Search() {
   }, [query, by])
 
   return (
-    <>
+    <div className="account-page">
       {selectedMedia && (
-        <MediaDetails media={selectedMedia} onClose={() => setSelectedMedia(null)} />
+        <MediaDetails
+          media={selectedMedia}
+          onClose={() => setSelectedMedia(null)}
+        />
       )}
 
+      {/* Header matching the Account page */}
+      <header className="home-header">
+        <div className="header-left">
+          <Link to="/" className="home-button">
+            Home
+          </Link>
+        </div>
+
+        <div className="header-center">
+          <Link to="/" className="header-logo">
+            <h1>What2Watch</h1>
+          </Link>
+        </div>
+
+        <div className="header-right">
+          {/* Keeps the search bar synchronized with the URL. */}
+          <SearchBar
+            key={searchKey}
+            initialQuery={query}
+            initialBy={by}
+          />
+        </div>
+      </header>
+
+      {/* Search results */}
       <section className="search-page">
-        <Link to="/" className="home-link">
-          Home
-        </Link>
-
-        {/* key remounts the bar whenever the search changes (e.g. the back
-            button), so its text and mode always match the URL. */}
-        <SearchBar key={searchKey} initialQuery={query} initialBy={by} />
-
         {!query ? (
           <p>Type in the search bar to find movies and shows.</p>
         ) : (
@@ -72,9 +98,16 @@ function Search() {
             </h1>
 
             {status === 'loading' && <p>Searching...</p>}
-            {status === 'error' && <p>Couldn't load results. Is the backend running?</p>}
+
+            {status === 'error' && (
+              <p>Couldn't load results. Is the backend running?</p>
+            )}
+
             {status === 'loaded' && result.cards.length === 0 && (
-              <p>No matches. Try a different spelling, or switch between Name and Genre.</p>
+              <p>
+                No matches. Try a different spelling, or switch between
+                Name and Genre.
+              </p>
             )}
 
             {status === 'loaded' && result.cards.length > 0 && (
@@ -91,7 +124,7 @@ function Search() {
           </>
         )}
       </section>
-    </>
+    </div>
   )
 }
 
