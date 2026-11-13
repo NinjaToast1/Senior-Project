@@ -1,4 +1,4 @@
-# Star-rating endpoints: the logged-in user's 1-5 rating of one movie or
+# Star-rating endpoints: the logged-in user's 1-10 rating of one movie or
 # show. Every rating lives in ratings_small over in UsersV2.db, keyed by
 # (userId, tmdbId, media_type) - see the Rating model for why media_type
 # is part of that key.
@@ -81,15 +81,15 @@ def rate_media(
     """Saves this user's rating, replacing their old one if they had one.
 
     PUT, not POST: sending the same stars twice leaves the same single row,
-    which is what PUT promises. Changing from 4 stars to 5 is an edit of
+    which is what PUT promises. Changing from 8 stars to 9 is an edit of
     one rating, not a second rating.
     """
     _ensure_media_exists(media_db, media_type, tmdb_id)
 
     # One statement instead of SELECT-then-UPDATE-or-INSERT, so a
     # double-click can't race itself into two rows. This needs the UNIQUE
-    # index from backend/migrations/add_media_type_to_ratings.py: ON
-    # CONFLICT has to name a real uniqueness constraint to work.
+    # index ix_ratings_small_user_tmdb_type on (userId, tmdbId, media_type):
+    # ON CONFLICT has to name a real uniqueness constraint to work.
     statement = insert(Rating).values(
         user_id=current_user.id,
         tmdb_id=tmdb_id,

@@ -1,5 +1,5 @@
 # Content-based recommendations: one ridge regression model per user that
-# predicts the user's 1-5 rating for any movie or show from its content
+# predicts the user's 1-10 rating for any movie or show from its content
 # features - which genres it has, its TMDB score, and its release year.
 #
 # Ratings come from UsersV2.db's ratings_small table. Each row's
@@ -33,8 +33,13 @@ from schemas import MediaType
 RIDGE_ALPHA = 50.0
 
 # Stars added to the prior's prediction for each liked genre an item has
-# (and taken off for each disliked one).
-PREFERENCE_WEIGHT = 0.3
+# (and taken off for each disliked one). The grid search picked 0.3 when
+# ratings were 1-5; doubling it along with the ratings keeps the nudge the
+# same size relative to everything else, so recommendations rank exactly
+# as before. RIDGE_ALPHA didn't need to change: ridge's error and penalty
+# are both squared terms, so doubling the ratings just doubles the fitted
+# weights and leaves the ranking alone.
+PREFERENCE_WEIGHT = 0.6
 
 # media_type -> (table, release date column)
 _DATE_COLUMNS: dict[MediaType, tuple[str, str]] = {

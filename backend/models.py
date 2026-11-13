@@ -91,12 +91,18 @@ class UserPreferenceGenre(UsersBase):
 
 
 class Rating(UsersBase):
-    """One user's 1-5 star rating of one movie or show.
+    """One user's 1-10 star rating of one movie or show.
 
     Maps the ratings_small table, which arrived already populated (79,021
-    rows) with three camelCase columns and no constraints. The snake_case
-    attribute names are mapped onto those columns so calling code matches
-    the rest of these models.
+    rows, rated 1-5) with three camelCase columns and no constraints. The
+    snake_case attribute names are mapped onto those columns so calling
+    code matches the rest of these models.
+
+    The scale was changed from 1-5 to 1-10 on 2026-11-13 by doubling every
+    existing rating, so the imported rows are all even; odd values only
+    come from the widget. A copy of UsersV2.db from before that has no
+    error symptom with this code - its ratings just read as half of what
+    the user meant.
 
     An earlier build wrote to a separate `rating` table here, with
     media_type/media_id/rated_at columns. That table was always empty and
@@ -107,18 +113,19 @@ class Rating(UsersBase):
     two tables is what media_type says, and the API checks the id really
     exists there before saving (see routers/ratings.py).
 
-    media_type was added by backend/migrations/add_media_type_to_ratings.py,
-    along with the unique index the upsert below relies on. Before that
-    migration the table could only describe movies: TMDB numbers movies and
-    shows in independent sequences, so 423 ids in mediaV2.db are valid in
-    both tables and none of those pairs is the same title (id 105 is the
-    movie "Back to the Future" and the show "Sex and the City").
+    media_type and the unique index the upsert below relies on were added
+    after the import. Before that the table could only describe movies:
+    TMDB numbers movies and shows in independent sequences, so 423 ids in
+    mediaV2.db are valid in both tables and none of those pairs is the same
+    title (id 105 is the movie "Back to the Future" and the show "Sex and
+    the City").
     """
     __tablename__ = "ratings_small"
 
-    # (userId, tmdbId, media_type) is the real key - the migration backs it
-    # with a UNIQUE index, which is what lets routers/ratings.py save a
-    # re-rating as one INSERT .. ON CONFLICT instead of a read-then-write.
+    # (userId, tmdbId, media_type) is the real key - the UNIQUE index
+    # ix_ratings_small_user_tmdb_type backs it, which is what lets
+    # routers/ratings.py save a re-rating as one INSERT .. ON CONFLICT
+    # instead of a read-then-write.
     # Declaring it primary_key here is also what lets db.get(Rating, (...))
     # look a row up by that tuple; the table itself still has no PRIMARY KEY.
     user_id: Mapped[int] = mapped_column("userId", primary_key=True)
@@ -127,6 +134,8 @@ class Rating(UsersBase):
     # in the database (adding one to an existing SQLite table means rebuilding
     # it) - the Literal in RatingIn is what rejects anything else.
     media_type: Mapped[str] = mapped_column(nullable=False, default="movie", primary_key=True)
+    # 1-10. No CHECK constraint on the table; RatingIn in schemas.py is
+    # what enforces the range.
     rating: Mapped[int] = mapped_column(nullable=False)
 
     user: Mapped["User"] = relationship(

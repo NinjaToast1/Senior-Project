@@ -32,9 +32,7 @@ Replacing `UsersV2.db` replaces the accounts in it too, so any local test accoun
 
 Symptom of running against an out-of-date copy: the backend starts fine, but a request fails with `no such column: ...`. That means you're still on the old file and need the newer one. SQLAlchemy's `create_all()` in `main.py` only creates missing *tables* - it never alters an existing one, so starting the server will not fix it.
 
-`backend/migrations/` holds the script for each change that has been made, kept as the record of exactly what was altered (and re-runnable if a copy of the database ever needs it brought up to date). Each one backs the file up before touching it and is safe to run twice.
-
-- `add_media_type_to_ratings.py` - added `media_type` to `ratings_small`, plus a unique index on `(userId, tmdbId, media_type)`. Required by the star-rating feature.
+Not every out-of-date copy fails loudly, though. The star-rating scale change (1-5 to 1-10, November 2026, done by doubling every stored rating) produces no error at all against an old copy: the app just shows every saved rating at half the value the user meant. If your own ratings look low after pulling, you're on the old file.
 
 ## Starting the dev environment
 

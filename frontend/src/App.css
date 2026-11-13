@@ -303,7 +303,7 @@
 
 .star-rating {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   justify-content: center;
 }
 
@@ -313,11 +313,14 @@
   background: none;
   border: none;
   padding: 0;
-  font-size: 28px;
+  /* Ten stars at 22px plus the gaps come to about 250px, which fits the
+     overlay's content width down to phone size. The old five-star size
+     (28px) would run past the edge at 90vw on a narrow phone. */
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
   /* The unfilled state: a dim star rather than an empty outline, so all
-     five are visible against the dark overlay. */
+     ten are visible against the dark overlay. */
   color: #3a4a6b;
   transition: color 0.1s;
 }

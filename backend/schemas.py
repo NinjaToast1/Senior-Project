@@ -188,11 +188,12 @@ class MediaCard(BaseModel):
 class RatingIn(BaseModel):
     """The body of PUT /me/ratings/{media_type}/{tmdb_id} - just the stars.
 
-    1-5 integers only, matching both the star widget and every rating
-    already in ratings_small. Field(ge=1, le=5) is what turns a 0, a 6, or
-    a 4.5 into a 422 instead of a bad row in the database.
+    1-10 integers only, matching both the star widget and every rating
+    already in ratings_small (the imported 1-5 ratings were doubled onto
+    this scale on 2026-11-13). Field(ge=1, le=10) is what turns a 0, an 11,
+    or a 7.5 into a 422 instead of a bad row in the database.
     """
-    rating: int = Field(ge=1, le=5)
+    rating: int = Field(ge=1, le=10)
 
 
 class RatingOut(BaseModel):
