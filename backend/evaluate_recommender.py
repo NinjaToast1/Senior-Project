@@ -75,8 +75,7 @@ def main():
         return lambda keys: np.full(len(keys), mean)
 
     def baseline_vote_average(user_id, train):
-        # Ranks by TMDB score only. Not a rating prediction, so ignore its RMSE.
-        # 5.5 is the midpoint of the 1-10 scale.
+        # Ranks by TMDB score only, so ignore its RMSE; 5.5 is the midpoint of the 1-10 scale.
         return lambda keys: 5.5 + vote_column[rows_for(keys)]
 
     def model(user_id, train):

@@ -1,18 +1,12 @@
 import { useState } from 'react'
 
-// Ten clickable stars, used by MediaDetails to show and set the logged-in
-// user's rating of one movie or show.
-//
-// `value` is the saved rating (1-10, or null if unrated). Clicking a star
-// calls onRate(n) - except clicking the star that's already selected,
-// which calls onClear() instead, so a misclick can be undone.
-//
-// When `disabled` is true the stars still render (so the feature is
-// visible to someone who isn't logged in) but nothing fires.
-//
-// Ten whole stars. The backend's RatingIn (schemas.py) accepts the same
-// 1-10 range, so this is the one place to change if the widget ever moves
-// to five half-stars - the stored values would stay 1-10 either way.
+// Ten clickable stars for the logged-in user's rating of one movie or show;
+// `disabled` renders them inert for logged-out visitors. Clicking a star calls
+// onRate(n), except the already-selected star, which calls onClear() so a
+// misclick can be undone.
+
+// The one place to change if the widget ever moves to five half-stars; the
+// backend accepts 1-10 either way.
 const MAX_STARS = 10
 const STARS = Array.from({ length: MAX_STARS }, (_, i) => i + 1)
 

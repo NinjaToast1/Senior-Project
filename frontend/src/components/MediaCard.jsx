@@ -1,6 +1,5 @@
-// One poster card for a movie or show - used by the Home carousel and the
-// Search results grid. `media` is a card from /recommendations or /search.
-// A <button> (not a <div>) so it can be reached and opened by keyboard too.
+// One poster card for a movie or show; `media` is a card from /recommendations
+// or /search. A <button> rather than a <div> so it can be opened by keyboard.
 function MediaCard({ media, onClick }) {
   return (
     <button type="button" className="media-card" onClick={onClick} title="Click for details">

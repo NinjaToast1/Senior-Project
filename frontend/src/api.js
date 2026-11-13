@@ -10,10 +10,10 @@ function errorMessageFrom(data, fallback) {
   return message || fallback
 }
 
-// fetch() for the backend. `path` is relative to API_BASE_URL, `body` is
-// sent as JSON, and `token` adds the Authorization header. Resolves to the
-// parsed JSON (null for 204 No Content). A non-2xx response throws an Error
-// with the backend's message, or `fallbackError` if it didn't send one.
+// fetch() for the backend: `path` is relative to API_BASE_URL, `body` is sent
+// as JSON, and `token` adds the Authorization header. Resolves to the parsed
+// JSON (null for 204) and throws an Error with the backend's message, or
+// `fallbackError`, on a non-2xx response.
 export async function apiFetch(path, { method = 'GET', body, token, signal, fallbackError = 'Request failed' } = {}) {
   const headers = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'

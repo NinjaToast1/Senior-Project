@@ -1,20 +1,9 @@
 # Content-based recommendations: one ridge regression model per user that
-# predicts the user's 1-10 rating for any movie or show from its content
-# features - which genres it has, its TMDB score, and its release year.
-#
-# Ratings come from UsersV2.db's ratings_small table. Each row's
-# media_type says whether tmdbId is a movies.id or a tv_shows.id - TMDB
-# numbers the two independently, so the same id can be a different title
-# in each table, and ratings are always keyed by (media_type, id). The
-# imported rows are nearly all movies; TV shows share the movie genre
-# names, so the same model scores both. The TV-only genres (Kids,
-# Reality, Soap, Talk, News) only get a learned weight from TV ratings.
-#
-# Instead of shrinking weights toward zero, each user's ridge model shrinks
-# toward a "prior": the average user's weights (fit once on everyone's
-# ratings) plus a nudge for each genre the user liked or disliked. So a
-# user with few ratings gets mostly the prior, one with many gets mostly
-# their own fit, and a user with no ratings gets the prior alone.
+# predicts their 1-10 rating of any movie or show from its genres, TMDB
+# score, and release year. Each user's weights are shrunk toward a "prior"
+# (the average user's weights plus a nudge for each genre they liked or
+# disliked), so a user with few ratings gets mostly the prior and one with
+# many gets mostly their own fit.
 import json
 from dataclasses import dataclass
 
@@ -27,18 +16,15 @@ from sqlalchemy.orm import Session
 
 from schemas import MediaType
 
-# How strongly a user's own weights are pulled toward the prior. Higher
-# means the user needs more ratings before their own taste shows through.
-# Picked with evaluate_recommender.py.
+# How strongly a user's own weights are pulled toward the prior; higher means
+# more ratings are needed before their own taste shows through. Picked with
+# evaluate_recommender.py.
 RIDGE_ALPHA = 50.0
 
 # Stars added to the prior's prediction for each liked genre an item has
-# (and taken off for each disliked one). The grid search picked 0.3 when
-# ratings were 1-5; doubling it along with the ratings keeps the nudge the
-# same size relative to everything else, so recommendations rank exactly
-# as before. RIDGE_ALPHA didn't need to change: ridge's error and penalty
-# are both squared terms, so doubling the ratings just doubles the fitted
-# weights and leaves the ranking alone.
+# (and taken off for each disliked one). This was 0.3 on the old 1-5 scale
+# and doubled with the ratings; RIDGE_ALPHA didn't need to change because
+# ridge's fitted weights scale with the ratings on their own.
 PREFERENCE_WEIGHT = 0.6
 
 # media_type -> (table, release date column)
@@ -137,10 +123,8 @@ def predict_ratings(
 ) -> np.ndarray:
     """Predicted rating for every catalog row, for one user with these
     (media_type, media_id, rating) rows and {genre name: -1/0/1} preferences.
-
-    Ridge's penalty is alpha * |w|^2, i.e. it pulls w toward 0. Fitting on
-    y - X @ prior instead of y and adding X @ prior back afterwards moves
-    that pull to "toward the prior" without changing the math otherwise."""
+    Fitting on y - X @ prior and adding X @ prior back afterwards turns ridge's
+    usual pull toward 0 into a pull toward the prior."""
     prior = _prior_weights(catalog, population, preferences)
     prior_prediction = catalog.features @ prior
 
