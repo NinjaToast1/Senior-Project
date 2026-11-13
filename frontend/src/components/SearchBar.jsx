@@ -1,8 +1,5 @@
-
-// Search bar with a Name | Genre switch and an autocomplete dropdown.
-// Typing only shows suggestions - pressing Enter or clicking a
-// suggestion goes to the /search page, which shows the results.
-// Used on Home and at the top of the Search page.
+// Search bar with a Name | Genre switch and an autocomplete dropdown. Typing
+// only shows suggestions; Enter or clicking one goes to the /search page.
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiFetch } from '../api'

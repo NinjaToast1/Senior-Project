@@ -5,7 +5,7 @@
 #   RMSE         - how far predicted ratings are from the held-out ones
 #                  (in stars, lower is better)
 #   precision@10 - of the 10 held-out movies the model ranks highest for a
-#                  user, the fraction they actually rated 4 or 5 (higher is
+#                  user, the fraction they actually rated 8 or more (higher is
 #                  better; users with fewer than 10 held-out ratings skipped)
 # for a grid of RIDGE_ALPHA / PREFERENCE_WEIGHT values, plus baselines.
 import random
@@ -19,7 +19,7 @@ from models import Genre, UserPreferenceGenre
 
 TEST_FRACTION = 0.2
 TOP_K = 10
-LIKED = 4  # a held-out rating >= this counts as a hit for precision@k
+LIKED = 8  # a held-out rating >= this counts as a hit for precision@k (4 of 5 on the old scale)
 
 
 def split_ratings(all_ratings, seed=0):
@@ -42,7 +42,7 @@ def score(splits, predict):
     for user_id, (train, test) in splits.items():
         keys = [(media_type, media_id) for media_type, media_id, _ in test]
         actual = np.array([rating for _, _, rating in test], dtype=float)
-        predicted = np.clip(predict(user_id, train)(keys), 1, 5)
+        predicted = np.clip(predict(user_id, train)(keys), 1, 10)
         squared_errors.extend((predicted - actual) ** 2)
         if len(test) >= TOP_K:
             top = np.argsort(-predicted, kind="stable")[:TOP_K]
@@ -75,8 +75,8 @@ def main():
         return lambda keys: np.full(len(keys), mean)
 
     def baseline_vote_average(user_id, train):
-        # Ranks by TMDB score only. Not a rating prediction, so ignore its RMSE.
-        return lambda keys: 3 + vote_column[rows_for(keys)]
+        # Ranks by TMDB score only, so ignore its RMSE; 5.5 is the midpoint of the 1-10 scale.
+        return lambda keys: 5.5 + vote_column[rows_for(keys)]
 
     def model(user_id, train):
         predictions = recommender.predict_ratings(catalog, population, train, preferences[user_id])
@@ -93,11 +93,11 @@ def main():
     report("baseline: user's mean rating", score(splits, baseline_user_mean))
     report("baseline: rank by vote_average", score(splits, baseline_vote_average))
 
-    for preference_weight in (0.0, 0.3, 0.6):
+    for preference_weight in (0.0, 0.6, 1.2):
         recommender.PREFERENCE_WEIGHT = preference_weight
         report(f"cold start, pref_weight={preference_weight}", score(splits, cold_start))
     for alpha in (5.0, 20.0, 50.0):
-        for preference_weight in (0.0, 0.3, 0.6):
+        for preference_weight in (0.0, 0.6, 1.2):
             recommender.RIDGE_ALPHA, recommender.PREFERENCE_WEIGHT = alpha, preference_weight
             report(f"ridge alpha={alpha}, pref_weight={preference_weight}", score(splits, model))
 

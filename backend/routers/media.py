@@ -16,9 +16,8 @@ from tmdb import build_card
 router = APIRouter()
 
 # media_type -> (table, title column); the two tables name their title
-# column differently. Table and column names can't be bound parameters, so
-# they get interpolated into the SQL below - safe because they only ever
-# come from this dict, never from the request.
+# column differently. Names can't be bound parameters, so they're interpolated
+# into the SQL below - safe because they only ever come from this dict.
 MEDIA_TABLES: dict[MediaType, tuple[str, str]] = {
     "movie": ("movies", "title"),
     "tv": ("tv_shows", "name"),

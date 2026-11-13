@@ -1,7 +1,5 @@
-# SQLite connection setup.
-# mediaV2.db and UsersV2.db are two separate SQLite files, so each gets its
-# own engine, session factory, and declarative base - SQLite can't
-# enforce foreign keys across two different files.
+# SQLite connection setup. mediaV2.db and UsersV2.db are separate files, so
+# each gets its own engine and session factory.
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
@@ -21,10 +19,6 @@ users_engine = create_engine(f"sqlite:///{USERS_DB_PATH}", echo=SQL_ECHO)
 
 MediaSessionLocal = sessionmaker(bind=media_engine, autoflush=False, autocommit=False)
 UsersSessionLocal = sessionmaker(bind=users_engine, autoflush=False, autocommit=False)
-
-
-class MediaBase(DeclarativeBase):
-    pass
 
 
 class UsersBase(DeclarativeBase):
