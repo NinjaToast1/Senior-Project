@@ -26,8 +26,7 @@ router = APIRouter()
 # --- Helpers -----------------------------------------------------------------
 def _ensure_username_available(db: Session, username: str, current_user_id: int | None = None) -> None:
     """400 if someone else already has `username`. When editing, pass the
-    user's own id so keeping their current name still works. (The DB's
-    UNIQUE constraint would also catch it, but as a raw IntegrityError.)"""
+    user's own id so keeping their current name still works."""
     query = db.query(User).filter(User.username == username)
     if current_user_id is not None:
         query = query.filter(User.id != current_user_id)

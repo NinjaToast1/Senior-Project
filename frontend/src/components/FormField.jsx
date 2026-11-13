@@ -1,9 +1,6 @@
-// One labeled form control with its validation error underneath - used by
-// Signup.jsx, Login.jsx, and Account.jsx. Renders a <select> when given
-// `options` ([value, label] pairs, like the ones in profileFields.js),
-// otherwise an <input>. Any other props (type, value, onChange, maxLength,
-// ...) go straight to that control. With useValidatedForm, spread
-// fieldProps('name') to fill in id, value, handlers, and error.
+// One labeled form control with its validation error underneath. Renders a
+// <select> when given `options` ([value, label] pairs), otherwise an <input>,
+// and passes any other props straight to that control.
 function FormField({ id, label, error, options, ...controlProps }) {
   return (
     <div className={`field ${error ? 'has-error' : ''}`}>

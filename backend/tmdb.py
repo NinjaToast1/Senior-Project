@@ -7,46 +7,18 @@ from urllib.parse import quote
 TMDB_IMAGE_BASE_URL = "https://image.tmdb.org/t/p"
 WATCH_COUNTRY = "US"  # every location in UsersV2.db is a US state
 
-# Where a provider badge sends you.
-#
-# TMDB's watch_providers data deliberately contains no per-provider URL:
-# it's licensed from JustWatch, and the only link TMDB returns is one
-# pointing back at its own watch page (that's the attribution term). The
-# badges on TMDB's own page are JustWatch affiliate redirects
-# (click.justwatch.com/a?...&r=<real url>), so the real deep links exist
-# but aren't ours to use.
-#
-# These aren't deep links and aren't guesses at one. A deep link needs the
-# provider's internal id (netflix.com/title/70305903), which nothing in
-# our data could produce. Each URL below is the provider's own *search*
-# endpoint - the URL that site puts in the address bar when you type into
-# its search box - with the title as the query. The provider does the
-# matching; we never model how it names anything.
-#
-# Keyed by TMDB provider_id, not name: one service appears under several
-# names ("Netflix" / "Netflix Standard with Ads") and the ids are what
-# stay stable. Written as url -> ids so a service's variants stay visibly
-# together, then inverted into the lookup below.
-#
-# Anything not listed falls back to TMDB's watch link, which is a better
-# fallback than a provider homepage - it lands on a page for that exact
-# title listing every provider, rather than a front door with nothing.
-# Verified 2026-11-05 by requesting each URL and following redirects.
-# Confirmed reachable (HTTP 200): Roku Channel, Google Play, YouTube, Plex,
-# Tubi, Apple TV, Fandango At Home, Paramount+, Pluto TV.
-# Could not be verified from a script - these block non-browser clients, so
-# a 403/404 here says nothing either way, and they need one manual click to
-# confirm: Amazon (503 throttle), Hulu (403), Crunchyroll (403), HBO Max
-# (403), Disney+ (404 on every search path but 200 at the root), Peacock
-# (same). Netflix answers 302 to its login page with the search URL kept in
-# ?nextpage=, which is correct - a signed-in user lands on the results.
+# Where a provider badge sends you: that provider's own search page with the
+# title as the query, since TMDB's data (licensed from JustWatch) carries no
+# per-provider links. Keyed by TMDB provider_id because one service appears
+# under several names ("Netflix" / "Netflix Standard with Ads").
 _AMAZON_SEARCH = "https://www.amazon.com/s?k={query}&i=instant-video"
 _APPLE_SEARCH = "https://tv.apple.com/us/search?term={query}"
 _ROKU_SEARCH = "https://therokuchannel.roku.com/search/{query}"
 
-# Written as url -> ids so a service's variants stay visibly together
-# ("Netflix" and "Netflix Standard with Ads" are separate ids), then
-# inverted into PROVIDER_SEARCH_URLS below.
+# Written as url -> ids so a service's variants stay together, then inverted
+# into PROVIDER_SEARCH_URLS below. Checked 2026-11-05: Amazon, Hulu, Crunchyroll,
+# HBO Max, Disney+ and Peacock block scripted requests, so re-verify those in a
+# browser if they break.
 _SEARCH_URL_PROVIDER_IDS: dict[str, tuple[int, ...]] = {
     _AMAZON_SEARCH: (10, 9, 2100, 613),  # Video, Prime, w/ Ads, Free w/ Ads
     _APPLE_SEARCH: (2, 350),  # TV Store, TV+
@@ -72,18 +44,9 @@ PROVIDER_SEARCH_URLS: dict[int, str] = {
     for provider_id in provider_ids
 }
 
-# Channel add-ons, matched on the name instead of the id.
-#
-# Dozens of providers are a subscription bought *through* another
-# platform - "AMC+ Amazon Channel", "Shudder Apple TV channel",
-# "Starz Roku Premium Channel". You watch them inside Amazon/Apple/Roku,
-# so the host platform's search is the right destination, and TMDB names
-# them with a consistent suffix. One rule per host covers ~25 providers
-# in our data and any new ones TMDB adds, which an id list wouldn't.
-#
-# This is the one place a name is used as the key. It's matched as a
-# substring (so "... Amazon Channels" plural is caught too) and only
-# consulted when the provider_id isn't in PROVIDER_SEARCH_URLS above -
+# Channel add-ons like "AMC+ Amazon Channel" are watched inside the host
+# platform, so a name containing one of these suffixes gets the host's search
+# URL. Only consulted when the provider_id isn't in PROVIDER_SEARCH_URLS -
 # an explicit id always wins.
 _CHANNEL_HOST_RULES: tuple[tuple[str, str], ...] = (
     ("amazon channel", _AMAZON_SEARCH),
@@ -135,12 +98,9 @@ def _channel_host_url(provider_name: str) -> str | None:
 def _provider_url(
     provider_id: int, provider_name: str, title: str | None, watch_link: str | None
 ) -> str | None:
-    """Where this provider's badge should point.
-
-    Its own search results for `title` when we have a URL for it, else
-    TMDB's watch link. None only if we have neither, which leaves the
-    badge rendering as a plain logo instead of a link.
-    """
+    """This provider's search results for `title` when we have a URL for it,
+    else TMDB's watch link. None if we have neither, which renders the badge
+    as a plain logo instead of a link."""
     template = PROVIDER_SEARCH_URLS.get(provider_id) or _channel_host_url(provider_name)
     if template is None or not title:
         return watch_link

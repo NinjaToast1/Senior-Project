@@ -14,13 +14,9 @@ function MediaDetails({ media, onClose }) {
   // shows separately - id 105 is a different title in each.
   const ratingPath = `/me/ratings/${media.media_type}/${media.id}`
 
-  // The logged-in user's own rating of this title - separate from
-  // media.vote_average, which is everyone's TMDB average.
-  //
-  // Tagged with the path it belongs to, the same way Search.jsx tags its
-  // results. When the overlay switches to a different title, `key` no
-  // longer matches and the derived values below fall back to "loading"
-  // instead of briefly showing the previous title's stars.
+  // The logged-in user's own rating of this title, as opposed to the TMDB
+  // average in media.vote_average. Tagged with its path so that switching
+  // titles falls back to "loading" instead of briefly showing the old stars.
   const [saved, setSaved] = useState({ key: null, status: 'ready', value: null, error: '' })
   const isCurrent = saved.key === ratingPath
 

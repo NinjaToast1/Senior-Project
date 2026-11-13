@@ -1,23 +1,15 @@
-# Pydantic request/response shapes for the API.
-#
-# Kept separate from models.py: models.py describes the database tables,
-# this describes the API contract, and the two intentionally differ for
-# User - the API takes a plaintext "password" and never returns "passhash".
-#
-# Validators here mirror the client-side checks in
-# frontend/src/profile/profileFields.js. The frontend checks are for UX;
-# these are the actual enforcement, since these endpoints can be called
-# directly (curl, Postman) bypassing the forms.
+# Pydantic request/response shapes for the API - the contract, as opposed to
+# the database tables in models.py. The validators mirror the client-side
+# checks in frontend/src/profile/profileFields.js, but these are the real
+# enforcement since the endpoints can be called directly.
 import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-# Matches the <select> options in profileFields.js. gender/location have no
-# CHECK constraint at the DB level (see models.py), so this is what
-# actually stops bad values from reaching the database.
-# "NB" is non-binary and "N" is prefer not to say (every seeded user in
-# UsersV2.db has "N").
+# Matches the <select> options in profileFields.js; there's no CHECK
+# constraint in the database, so this is the only enforcement. "NB" is
+# non-binary and "N" is prefer not to say.
 VALID_GENDERS = {"female", "male", "NB", "N"}
 
 VALID_STATE_CODES = {
@@ -153,8 +145,8 @@ class PasswordChange(BaseModel):
 
 
 class Token(BaseModel):
-    # POST /login's response. The frontend sends access_token back as an
-    # "Authorization: Bearer ..." header (see auth.py).
+    # POST /login's response; the frontend sends access_token back as an
+    # "Authorization: Bearer" header (see auth.py).
     access_token: str
     token_type: str = "bearer"
 
@@ -186,13 +178,9 @@ class MediaCard(BaseModel):
 
 
 class RatingIn(BaseModel):
-    """The body of PUT /me/ratings/{media_type}/{tmdb_id} - just the stars.
-
-    1-5 integers only, matching both the star widget and every rating
-    already in ratings_small. Field(ge=1, le=5) is what turns a 0, a 6, or
-    a 4.5 into a 422 instead of a bad row in the database.
-    """
-    rating: int = Field(ge=1, le=5)
+    """The body of PUT /me/ratings/{media_type}/{tmdb_id}: a whole number of
+    stars, 1-10. Anything else gets a 422 instead of a bad row in the database."""
+    rating: int = Field(ge=1, le=10)
 
 
 class RatingOut(BaseModel):

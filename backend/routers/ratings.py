@@ -1,12 +1,6 @@
-# Star-rating endpoints: the logged-in user's 1-5 rating of one movie or
-# show. Every rating lives in ratings_small over in UsersV2.db, keyed by
-# (userId, tmdbId, media_type) - see the Rating model for why media_type
-# is part of that key.
-#
-# All four routes depend on get_current_user, so an anonymous request gets
-# a 401 and never reaches the database. The frontend also hides the widget
-# when nobody is logged in, but that's only for looks - this is the
-# enforcement, since these URLs can be called directly with curl.
+# Star-rating endpoints: the logged-in user's 1-10 rating of one movie or
+# show, stored in ratings_small keyed by (userId, tmdbId, media_type). Every
+# route depends on get_current_user, so an anonymous request gets a 401.
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.dialects.sqlite import insert
@@ -22,13 +16,9 @@ router = APIRouter()
 
 
 def _ensure_media_exists(media_db: Session, media_type: MediaType, tmdb_id: int) -> None:
-    """404 unless `tmdb_id` is really a row in the matching mediaV2.db table.
-
-    ratings_small can't have a foreign key to it (different SQLite file),
-    so without this check a typo'd URL would store a rating for a title
-    that doesn't exist, and nothing would ever notice. The table name is
-    interpolated, but only ever from MEDIA_TABLES - never from the request.
-    """
+    """404 unless `tmdb_id` is really a row in the matching mediaV2.db table,
+    since ratings_small can't have a foreign key into a different file. The
+    table name is interpolated, but only ever from MEDIA_TABLES."""
     table, _ = MEDIA_TABLES[media_type]
     exists = media_db.execute(
         text(f"SELECT 1 FROM {table} WHERE id = :tmdb_id"), {"tmdb_id": tmdb_id}
@@ -61,11 +51,7 @@ def get_my_rating(
     db: Session = Depends(get_users_db),
 ):
     """This user's rating of one title, or null if they haven't rated it.
-
-    Null rather than a 404: "you haven't rated this yet" is the normal
-    state for almost every card, and the frontend shouldn't have to treat
-    the normal state as an error.
-    """
+    Null rather than a 404, because "not rated yet" is the normal state."""
     return db.get(Rating, (current_user.id, tmdb_id, media_type))
 
 
@@ -79,17 +65,13 @@ def rate_media(
     media_db: Session = Depends(get_media_db),
 ):
     """Saves this user's rating, replacing their old one if they had one.
-
-    PUT, not POST: sending the same stars twice leaves the same single row,
-    which is what PUT promises. Changing from 4 stars to 5 is an edit of
-    one rating, not a second rating.
-    """
+    PUT rather than POST because re-rating edits that one row instead of adding another."""
     _ensure_media_exists(media_db, media_type, tmdb_id)
 
     # One statement instead of SELECT-then-UPDATE-or-INSERT, so a
     # double-click can't race itself into two rows. This needs the UNIQUE
-    # index from backend/migrations/add_media_type_to_ratings.py: ON
-    # CONFLICT has to name a real uniqueness constraint to work.
+    # index ix_ratings_small_user_tmdb_type on (userId, tmdbId, media_type):
+    # ON CONFLICT has to name a real uniqueness constraint to work.
     statement = insert(Rating).values(
         user_id=current_user.id,
         tmdb_id=tmdb_id,
@@ -115,11 +97,7 @@ def clear_my_rating(
     db: Session = Depends(get_users_db),
 ):
     """Removes this user's rating - what clicking your current star does.
-
-    No 404 when there was nothing to delete: the end state the caller
-    asked for ("I have no rating on this") is true either way, and the
-    star widget would do nothing differently with the error.
-    """
+    No 404 when there was nothing to delete, since the end state is the same either way."""
     existing = db.get(Rating, (current_user.id, tmdb_id, media_type))
     if existing is not None:
         db.delete(existing)

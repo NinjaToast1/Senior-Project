@@ -1,11 +1,6 @@
-# Password hashing, and JWT issuing and verification for login.
-#
-# Token in an Authorization header rather than a cookie-based session:
-# avoids cross-origin cookie requirements (SameSite=None + Secure, i.e.
-# HTTPS) between the frontend and backend origins in dev. Tradeoff: no
-# server-side revocation before a token expires, and if stored in
-# localStorage it's readable by any JS on the page (more XSS-exposed
-# than an httpOnly cookie).
+# Password hashing, and JWT issuing and verification for login. The token
+# travels in an Authorization header rather than a cookie, which avoids
+# cross-origin cookie rules in dev at the cost of no server-side revocation.
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
