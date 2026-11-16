@@ -1,5 +1,5 @@
 // Account page - lets a logged-in user edit their profile, password, and
-// genre preferences. Each section saves on its own.
+// genre preferences, or delete their account. Each section saves on its own.
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -273,10 +273,108 @@ function GenresSection({ token }) {
   )
 }
 
+// Permanently delete the account. Asks for the password, then a second
+// "are you sure" click, since this can't be undone.
+function DeleteAccountSection({ token, onDeleted }) {
+  const { form, fieldProps, validateAll } = useValidatedForm({
+    currentPassword: '',
+  })
+
+  const [confirming, setConfirming] = useState(false)
+  const [status, setStatus] = useState('idle')
+  const [message, setMessage] = useState('')
+
+  // First click: check the password field is filled in, then ask to confirm.
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    if (!validateAll()) return
+    setMessage('')
+    setConfirming(true)
+  }
+
+  // Second click: actually delete.
+  const handleConfirm = async () => {
+    setStatus('deleting')
+    setMessage('')
+
+    try {
+      await apiFetch('/me', {
+        method: 'DELETE',
+        token,
+        body: { current_password: form.currentPassword },
+        fallbackError: 'Failed to delete account',
+      })
+
+      onDeleted()
+    } catch (error) {
+      setStatus('error')
+      setMessage(error.message)
+      setConfirming(false)
+    }
+  }
+
+  return (
+    <section className="account-section">
+      <h2>Delete account</h2>
+
+      <p className="delete-warning">
+        This permanently deletes your account, your ratings, and your genre
+        preferences. It can't be undone.
+      </p>
+
+      <form onSubmit={handleSubmit} noValidate>
+        <FormField
+          label="Enter your password to continue"
+          type="password"
+          autoComplete="current-password"
+          disabled={confirming}
+          {...fieldProps('currentPassword')}
+        />
+
+        {!confirming ? (
+          <button type="submit" className="primary-button danger-button">
+            Delete my account
+          </button>
+        ) : (
+          <div className="delete-confirm-actions">
+            <button
+              type="button"
+              className="primary-button secondary-button"
+              onClick={() => setConfirming(false)}
+              disabled={status === 'deleting'}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary-button danger-button"
+              onClick={handleConfirm}
+              disabled={status === 'deleting'}
+            >
+              {status === 'deleting' ? 'Deleting...' : 'Yes, delete permanently'}
+            </button>
+          </div>
+        )}
+      </form>
+
+      {message && (
+        <p className="form-message error">{message}</p>
+      )}
+    </section>
+  )
+}
+
 // Main account page.
 function Account() {
   const navigate = useNavigate()
-  const { token, user, status: authStatus, setUser } = useAuth()
+  const { token, user, status: authStatus, setUser, logout } = useAuth()
+
+  // Leave the page before clearing the login, so the "not logged in ->
+  // /login" redirect below doesn't fire on the way out.
+  const handleAccountDeleted = () => {
+    navigate('/', { replace: true })
+    logout()
+  }
 
   const [activeTab, setActiveTab] = useState('Change User Info')
 
@@ -381,9 +479,10 @@ function Account() {
           )}
 
           {activeTab === 'Manage/Delete Account' && (
-            <div className="account-content-placeholder">
-              <p>Account management options will go here.</p>
-            </div>
+            <DeleteAccountSection
+              token={token}
+              onDeleted={handleAccountDeleted}
+            />
           )}
         </main>
 
