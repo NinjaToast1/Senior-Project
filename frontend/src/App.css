@@ -530,6 +530,26 @@
   cursor: default;
 }
 
+/* Account deletion: red version of primary-button, plus a muted Cancel. */
+.danger-button {
+  background: #e5484d;
+}
+
+.secondary-button {
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+.delete-warning {
+  margin: 0 0 16px;
+  opacity: 0.8;
+}
+
+.delete-confirm-actions {
+  display: flex;
+  gap: 12px;
+}
+
 .form-message {
   margin-top: 16px;
   font-size: 14px;
