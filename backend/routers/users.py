@@ -1,14 +1,15 @@
 # Account endpoints: the genre list, sign-up, login, and the logged-in
-# user's profile, password, and genre preferences. All of it lives in
-# UsersV2.db.
+# user's profile, password, genre preferences, and account deletion. All of
+# it lives in UsersV2.db.
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_
 from sqlalchemy.orm import Session
 
 from auth import create_access_token, get_current_user, hash_password, verify_password
 from database import get_users_db
-from models import Genre, User, UserPreferenceGenre
+from models import Genre, Rating, User, UserPreferenceGenre
 from schemas import (
+    AccountDelete,
     GenreOut,
     GenrePreferenceIn,
     GenrePreferenceOut,
@@ -157,6 +158,23 @@ def change_my_password(
         raise HTTPException(status_code=400, detail="Current password is incorrect")
 
     current_user.passhash = hash_password(payload.new_password)
+    db.commit()
+
+
+# --- Deleting the account ----------------------------------------------------
+@router.delete("/me", status_code=204)
+def delete_my_account(
+    payload: AccountDelete,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_users_db),
+):
+    if not verify_password(payload.current_password, current_user.passhash):
+        raise HTTPException(status_code=400, detail="Password is incorrect")
+
+    user_id = current_user.id
+    db.query(Rating).filter(Rating.user_id == user_id).delete()
+    db.query(UserPreferenceGenre).filter(UserPreferenceGenre.user_id == user_id).delete()
+    db.delete(current_user)
     db.commit()
 
 

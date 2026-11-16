@@ -144,6 +144,11 @@ class PasswordChange(BaseModel):
         return _check_password(value)
 
 
+class AccountDelete(BaseModel):
+    # Re-asking for the password as a precaution to make sure the user is serious about this decision.
+    current_password: str = Field(min_length=1)
+
+
 class Token(BaseModel):
     # POST /login's response; the frontend sends access_token back as an
     # "Authorization: Bearer" header (see auth.py).
