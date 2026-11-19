@@ -1111,3 +1111,18 @@ body,
   color: #FFFFFF;
   text-align: center;
 }
+
+/* Make account page text fields narrower and centered */
+.account-page .account-section .field {
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Center the buttons on the account page */
+.account-page .account-section .primary-button {
+  display: block;
+  max-width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+}
