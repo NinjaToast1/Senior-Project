@@ -166,6 +166,7 @@ def recommend(
     preferences: dict[str, int],
     limit: int,
     media_types: list[MediaType],
+    worst: bool = False,
 ) -> list[tuple[MediaType, int, float]]:
     """The user's top `limit` (media_type, id, predicted rating) items of
     `media_types`, best first. Skips anything they've already rated and
@@ -183,9 +184,15 @@ def recommend(
         if row is not None:
             excluded[row] = True
     disliked_columns = [catalog.genre_column[g] for g, p in preferences.items() if p == -1 and g in catalog.genre_column]
-    if disliked_columns:
+    if disliked_columns and not worst:
         excluded |= catalog.features[:, disliked_columns].any(axis=1)
-    scores = np.where(excluded, -np.inf, scores)
 
-    top = np.argsort(-scores)[:limit]
+    # scoring the worst media for the evil recommendations >:] 
+    # or regular recommendations :/
+    if worst:
+        scores = np.where(excluded, np.inf, scores)
+        top = np.argsort(scores)[:limit]
+    else:
+        scores = np.where(excluded, -np.inf, scores)
+        top = np.argsort(-scores)[:limit]
     return [(*catalog.keys[i], float(scores[i])) for i in top if np.isfinite(scores[i])]
