@@ -1126,3 +1126,44 @@ body,
   margin-left: auto;
   margin-right: auto;
 }
+
+/* Login/signup recommendation message beside account button */
+.header-left {
+  gap: 14px;
+}
+
+.login-recommendation-message {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.login-recommendation-message a {
+  color: #E6C875;
+  text-decoration: underline;
+  font-weight: bold;
+}
+
+.login-recommendation-message a:hover {
+  color: #FFFFFF;
+}
+
+/* Search page login message above the search bar */
+.search-login-message {
+  margin: 0 0 12px;
+  color: #FFFFFF;
+  font-size: 20px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.search-login-message a {
+  color: #E6C875;
+  text-decoration: underline;
+  font-weight: bold;
+}
+
+.search-login-message a:hover {
+  color: #FFFFFF;
+}
