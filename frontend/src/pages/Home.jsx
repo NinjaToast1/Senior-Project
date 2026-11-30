@@ -24,7 +24,7 @@ function Home() {
 
       <header className="home-header">
 
-        {/* Account dropdown */}
+        {/* Account dropdown and login recommendation message */}
         <div className="header-left">
           <details className="account-menu">
             <summary
@@ -63,6 +63,15 @@ function Home() {
               )}
             </div>
           </details>
+
+          {!user && (
+            <p className="login-recommendation-message">
+              <Link to="/login">Log in</Link>
+              {' or '}
+              <Link to="/signup">Signup</Link>
+              {' to rate media and get recommendations for media you’ll like.'}
+            </p>
+          )}
         </div>
 
         {/* Centered logo */}
