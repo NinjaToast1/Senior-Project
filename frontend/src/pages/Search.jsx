@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api'
+import { useAuth } from '../auth/useAuth'
 import MediaCard from '../components/MediaCard'
 import MediaDetails from '../components/MediaDetails'
 import SearchBar from '../components/SearchBar'
@@ -10,6 +11,7 @@ const RESULT_LIMIT = 50
 
 function Search() {
   const [searchParams] = useSearchParams()
+  const { user } = useAuth()
 
   // The search lives in the URL so refresh, the back button,
   // and shared links all show the same results.
@@ -93,6 +95,16 @@ function Search() {
           <p>Type in the search bar to find movies and shows.</p>
         ) : (
           <>
+            {/* Login/signup message above the search heading */}
+            {!user && (
+              <p className="search-login-message">
+                <Link to="/login">Log in</Link>
+                {' or '}
+                <Link to="/signup">Signup</Link>
+                {' to get recommendations for media you’ll like.'}
+              </p>
+            )}
+
             <h1 className="search-heading">
               {by === 'genre' ? 'Genres' : 'Titles'} matching “{query}”
             </h1>
