@@ -58,3 +58,22 @@ def get_current_user(
         raise unauthorized
 
     return user
+
+
+# auto_error=False: a missing Authorization header gives None instead of a 403.
+optional_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(optional_bearer_scheme),
+    db: Session = Depends(get_users_db),
+) -> User | None:
+    """Like get_current_user, but for public routes that behave differently
+    when someone is logged in. No token, or a bad/expired one, gives None
+    rather than a 401, so the route still works for anonymous visitors."""
+    if credentials is None:
+        return None
+    try:
+        return get_current_user(credentials, db)
+    except HTTPException:
+        return None
