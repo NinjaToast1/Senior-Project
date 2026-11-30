@@ -5,6 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import bindparam, text
 from sqlalchemy.orm import Session
+from itertools import zip_longest
 
 import recommender
 from auth import get_current_user
@@ -12,6 +13,8 @@ from database import get_media_db, get_users_db
 from models import Genre, User
 from schemas import MediaCard, MediaType, SearchSuggestion
 from tmdb import build_card
+
+RATING_VOTES_NEEDED = 1000
 
 router = APIRouter()
 
@@ -23,10 +26,15 @@ MEDIA_TABLES: dict[MediaType, tuple[str, str]] = {
     "tv": ("tv_shows", "name"),
 }
 
+DATA_COLUMNS: dict[MediaType, str] = {
+    "movie": "release_date",
+    "tv": "first_air_date",
+}
+
 # What ?by= on the search endpoints can be. The frontend's SearchBar.jsx
 # has the same two values.
 SearchBy = Literal["name", "genre"]
-
+SortBy = Literal["rating", "popularity"]
 
 def _card_columns(title_column: str) -> str:
     """The columns build_card reads, with the title column renamed to "title"."""
@@ -43,23 +51,38 @@ def _genre_matches(table: str, condition: str) -> str:
         WHERE json_extract(value, '$.name') {condition}
     )"""
 
+def _order_by(table: str, sort: SortBy) -> str:
+    # if sorted by popularity, only use popularity score
+    # otherwise calculate a rating to remove highy rated media with few votes.
+    if sort == "popularity":
+        return "popularity DESC"
+    m = RATING_VOTES_NEEDED
+    votes = "COALESCE(vote_count, 0)"
+    mean = f"(SELECT AVG(vote_average) FROM {table} WHERE vote_count > 0)"
+    return ( f"({votes} * 1.0 / ({votes} + {m})) * COALESCE(vote_average,0)"
+            f" + ({m} * 1.0 / ({votes} + {m})) * {mean} DESC")
 
 # --- Recommendations -----------------------------------------------------------
-def _select_media(db: Session, media_type: MediaType, genres: list[str], limit: int):
-    """The top-rated `limit` rows of one media type, optionally only those
-    with at least one of `genres`. genres/limit go through bound parameters."""
+def _select_media(db: Session, media_type: MediaType, genres: list[str], limit: int, sort: SortBy = "rating",recent: bool = False):
+    # The top `limit` rows of one media type, ordered by `sort` (see _order_by).
+    # Optional filters: any of `genres`, and `recent` = released in the last 12 months (for TV, the show's premiere date).
     table, title_column = MEDIA_TABLES[media_type]
     params = {"limit": limit}
-    where_clause = ""
+    conditions = []
     if genres:
-        where_clause = "WHERE " + _genre_matches(table, "IN :genres")
+        conditions.append(_genre_matches(table, "IN :genres"))
         params["genres"] = genres
 
+    if recent:
+        conditions.append(f"{DATA_COLUMNS[media_type]} >= date('now', '-1 year')")
+
+    where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
+    
     stmt = text(f"""
         SELECT {_card_columns(title_column)}
         FROM {table}
         {where_clause}
-        ORDER BY vote_average DESC
+        ORDER BY {_order_by(table,sort)}
         LIMIT :limit
     """)
     if genres:
@@ -71,19 +94,19 @@ def _select_media(db: Session, media_type: MediaType, genres: list[str], limit: 
 def get_recommendations(
     genres: list[str] = Query(default=[]),  # ?genres=Comedy&genres=Horror -> OR match
     media_type: Literal["movie", "tv", "both"] = "both",
+    sort: SortBy = "rating",
+    recent: bool = False,
     limit: int = Query(default=50, ge=1, le=100),
     db: Session = Depends(get_media_db),
 ):
     media_types = list(MEDIA_TABLES) if media_type == "both" else [media_type]
-    cards = [
-        build_card(row, each_type)
-        for each_type in media_types
-        for row in _select_media(db, each_type, genres, limit)
+    per_type = [
+        [build_card(row,t) for row in _select_media(db,t,genres,limit,sort,recent)]
+        for t in media_types
     ]
 
-    # Each table query already returned its own top `limit` rows - when
-    # both are requested, re-sort the combined set and cut back to one list.
-    cards.sort(key=lambda card: card["vote_average"] or 0, reverse=True)
+    # 
+    cards = [card for group in zip_longest(*per_type) for card in group if card is not None]
     return cards[:limit]
 
 
@@ -94,13 +117,14 @@ def get_my_recommendations(
     current_user: User = Depends(get_current_user),
     media_db: Session = Depends(get_media_db),
     users_db: Session = Depends(get_users_db),
+    worst: bool = False
 ):
     """The logged-in user's personal picks from recommender.py: a model of
     their ratings plus saved genre preferences. Already-rated titles and
     disliked genres are left out."""
     preferences = {link.genre.name: link.preference for link in current_user.preference_links}
     media_types = list(MEDIA_TABLES) if media_type == "both" else [media_type]
-    picks = recommender.recommend(media_db, users_db, current_user.id, preferences, limit, media_types)
+    picks = recommender.recommend(media_db, users_db, current_user.id, preferences, limit, media_types, worst)
 
     # One query per table for the picked ids, then back into the
     # recommender's best-first order.
