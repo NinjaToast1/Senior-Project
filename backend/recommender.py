@@ -19,7 +19,7 @@ from schemas import MediaType
 # How strongly a user's own weights are pulled toward the prior; higher means
 # more ratings are needed before their own taste shows through. Picked with
 # evaluate_recommender.py.
-RIDGE_ALPHA = 50.0
+RIDGE_ALPHA = 13.0
 
 # Stars added to the prior's prediction for each liked genre an item has
 # (and taken off for each disliked one). This was 0.3 on the old 1-5 scale
